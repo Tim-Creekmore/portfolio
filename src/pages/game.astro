@@ -26,17 +26,21 @@ import Footer from '../components/Footer.astro';
 // In its place is a shot counter reading 0 of 6, which stays there until week
 // 12. An honest zero beats a placeholder reel.
 //
+// December 2026: the project went on hold, with no work after late September and
+// the 31 December date dropped. Same rule as before: the page says so instead of
+// showing a deadline nobody is working to. The plan is kept for a restart.
+//
 // Both markers below stay author-set rather than derived from `new Date()`,
 // for the same two reasons as before: the zero-tolerance visual suite would
 // fail on every build once a week rolled over, and content that changes
 // without a commit cannot be reviewed before it ships.
-const PHASE_LABEL = 'Week 1 starts 28 September';
-const PHASE_NOTE = '13 weeks · to 31 Dec 2026';
+const PHASE_LABEL = 'On hold';
+const PHASE_NOTE = '13 weeks · no date set';
 ---
 <BaseLayout
   title="Walkthrough world — Build log | Timothy Creekmore"
-  description="A stylised walkthrough world in Unreal Engine 5 — a forest clearing, a creek and a few buildings, shipped 31 December 2026 as six stills and a flythrough. Timothy Creekmore."
-  ogDescription="A stylised walkthrough world in Unreal Engine 5 — six stills, one flythrough, one hard deadline."
+  description="A stylised walkthrough world in Unreal Engine 5 — a forest clearing, a creek and a few buildings, planned as six stills and a flythrough. Currently on hold. Timothy Creekmore."
+  ogDescription="A stylised walkthrough world in Unreal Engine 5 — six stills and one flythrough. Currently on hold."
 >
   <div class="grid-field" aria-hidden="true"></div>
   <Nav active="game" />
@@ -46,10 +50,13 @@ const PHASE_NOTE = '13 weeks · to 31 Dec 2026';
     <header class="pt-16 pb-14">
       <p class="eyebrow mb-4">Build log &middot; Unreal Engine 5</p>
       <h1 class="text-4xl md:text-5xl mb-5">
-        A small place worth standing in — by 31 December.
+        A small place worth standing in — on hold.
       </h1>
       <p class="text-gray-600 leading-relaxed max-w-xl mb-4">
         A stylised walkthrough world: a forest clearing, a creek with a small bridge, and a handful of buildings. No combat and no systems — it is built to be worth looking at and pleasant to walk through, and it is judged on six images and a short video.
+      </p>
+      <p class="text-gray-600 leading-relaxed max-w-xl mb-4">
+        The project is on hold. The planning was finished in late September, nothing has been built since, and the original 31 December date has been dropped. The plan below is kept as written, for when work starts again.
       </p>
       <p class="text-gray-600 leading-relaxed max-w-xl mb-6">
         It replaces an extraction shooter that was stopped deliberately, three weeks in, while it was working. That story is at the bottom of this page rather than hidden from it.
@@ -66,7 +73,7 @@ const PHASE_NOTE = '13 weeks · to 31 Dec 2026';
     <section aria-labelledby="done-heading" class="rule pt-8 pb-10">
       <div class="flex items-baseline justify-between mb-6">
         <h2 id="done-heading" class="eyebrow">What done means</h2>
-        <p class="tick">31 Dec 2026</p>
+        <p class="tick">On hold</p>
       </div>
       <p class="text-gray-600 leading-relaxed max-w-xl mb-6">
         Not &ldquo;the world is finished&rdquo; — a place is never finished, and that is how projects like this die. Done is five things that either exist or do not:
@@ -119,7 +126,7 @@ const PHASE_NOTE = '13 weeks · to 31 Dec 2026';
         </div>
         <div class="rule-b pb-4">
           <p class="font-semibold text-gray-900 text-sm mb-1">Ship it rough over ship it late</p>
-          <p class="text-sm text-gray-600">Kept from the last plan, because it is the rule that survived contact. A modest scene published on 31 December beats a better one still being lit in March.</p>
+          <p class="text-sm text-gray-600">Kept from the last plan, because it is the rule that survived contact. A modest scene published on time beats a better one still being lit three months later.</p>
         </div>
       </div>
     </section>
@@ -132,17 +139,17 @@ const PHASE_NOTE = '13 weeks · to 31 Dec 2026';
 
       <ol class="list-none p-0 m-0">
         <li class="grid grid-cols-[1.5rem_1fr] gap-4 pb-6">
-          <span class="phase-dot wip" aria-hidden="true"></span>
+          <span class="phase-dot todo" aria-hidden="true"></span>
           <div>
-            <p class="tick float-right">Weeks 1–3 &middot; Sep–Oct</p>
-            <p class="font-semibold text-gray-900 text-sm mb-1">Phase 1 · Block it out</p>
-            <p class="text-sm text-gray-600">Terrain sculpted grey — the clearing, the creek bed, the shelf the village sits on. Buildings and bridge as plain boxes. A rough lighting pass so the shapes can be judged, then the six camera positions get chosen and written down.</p>
+            <p class="tick float-right">Weeks 1–3</p>
+            <p class="font-semibold text-gray-500 text-sm mb-1">Phase 1 · Block it out</p>
+            <p class="text-sm text-gray-500">Terrain sculpted grey — the clearing, the creek bed, the shelf the village sits on. Buildings and bridge as plain boxes. A rough lighting pass so the shapes can be judged, then the six camera positions get chosen and written down.</p>
           </div>
         </li>
         <li class="grid grid-cols-[1.5rem_1fr] gap-4 pb-6">
           <span class="phase-dot todo" aria-hidden="true"></span>
           <div>
-            <p class="tick float-right">Weeks 4–5 &middot; Oct</p>
+            <p class="tick float-right">Weeks 4–5</p>
             <p class="font-semibold text-gray-500 text-sm mb-1">Phase 2 · Ground and water</p>
             <p class="text-sm text-gray-500">The creek, which carves the terrain as it goes and so has to arrive before anything is planted. Then the landscape material — grass, dirt, rock, and mud at the water's edge.</p>
           </div>
@@ -150,7 +157,7 @@ const PHASE_NOTE = '13 weeks · to 31 Dec 2026';
         <li class="grid grid-cols-[1.5rem_1fr] gap-4 pb-6">
           <span class="phase-dot todo" aria-hidden="true"></span>
           <div>
-            <p class="tick float-right">Weeks 6–10 &middot; Nov–Dec</p>
+            <p class="tick float-right">Weeks 6–10</p>
             <p class="font-semibold text-gray-500 text-sm mb-1">Phase 3 · Dress it</p>
             <p class="text-sm text-gray-500">Foliage biggest to smallest — trees for silhouette, then bushes, then grass to hide the seams. The blockout boxes become real buildings, props go where the shots look, and a detail pass softens every hard line where things meet the ground.</p>
           </div>
@@ -158,7 +165,7 @@ const PHASE_NOTE = '13 weeks · to 31 Dec 2026';
         <li class="grid grid-cols-[1.5rem_1fr] gap-4">
           <span class="phase-dot todo" aria-hidden="true"></span>
           <div>
-            <p class="tick float-right">Weeks 11–13 &middot; Dec</p>
+            <p class="tick float-right">Weeks 11–13</p>
             <p class="font-semibold text-gray-500 text-sm mb-1">Phase 4 · Finish it</p>
             <p class="text-sm text-gray-500">The real lighting pass, which is where a stylised scene is won or lost. Then photo mode, the six captures, the flythrough, a packaged build, and publishing — with four days of buffer that are deliberately empty.</p>
           </div>
