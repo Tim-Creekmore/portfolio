@@ -7,6 +7,7 @@
   <li><i class="watch"></i>checks in on a timer</li>
   <li><i class="ring live"></i>closed ring: live</li>
   <li><i class="ring build"></i>open ring: building</li>
+  <li><i class="ring fail"></i>broken ring: failed</li>
 </ul>
 <style>
   .legend { list-style: none; margin-top: 2.4rem; display: grid; row-gap: 0.9rem; }
@@ -16,4 +17,8 @@
   i.watch { border-top-style: dotted; }
   i.ring { width: 0.8em; height: 0.8em; margin: 0 1.3em; border: 1px solid var(--ink); border-radius: 50%; }
   i.build { border-right-color: transparent; transform: rotate(45deg); }
+  /* failed: a closed ring with one small gap at the top, standing still (DESIGN.md "Live feed") */
+  i.fail { border: 0; background: conic-gradient(transparent 0 30deg, var(--ink) 30deg 330deg, transparent 330deg);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 1px), #000 calc(100% - 1px));
+    mask: radial-gradient(closest-side, transparent calc(100% - 1px), #000 calc(100% - 1px)); }
 </style>

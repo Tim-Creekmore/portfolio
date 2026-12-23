@@ -1,0 +1,11 @@
+[Unit]
+Description=Live feed for the public site: export, lint, commit and push src/data/live/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# All paths, the dashboard URL, unit names and the git remote are in ~/.config/site-export/config.json.
+ExecStart=/usr/bin/python3 %h/apps/site-export/export.py
+TimeoutStartSec=600
+Nice=10

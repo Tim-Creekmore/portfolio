@@ -96,7 +96,7 @@ Change the flag, build, regenerate the baselines (step 3 above).
 
 ## Tests
 
-`npm run build && npm run visual`. Full-page baselines are zero-tolerance and Windows-only
+`npm run build:test && npm run visual` (the fallback feed; see "Live feed" below). Full-page baselines are zero-tolerance and Windows-only
 (`*-win32.png`, Tim's machine); the sky canvas is masked in them and checked separately in `motion.spec.js`.
 Reduced motion is on for the whole suite (`contextOptions`), so the sky draws one still frame.
 
@@ -112,3 +112,20 @@ CI. A match prints only the term's number.
 
 Push to `main` runs `.github/workflows/deploy.yml`: `npm ci`, `npm run build`, upload `dist/` to Pages.
 Work goes feature branch → `dev` → `main`.
+
+## Live feed (phase 2)
+
+The home server's exporter (`tools/site-export/`, see its README) pushes `src/data/live/` to `main` every
+3 hours as `site-export bot`; that push deploys the site. **Humans never edit `src/data/live/`**: the `guard`
+job in `deploy.yml` fails a push where a bot commit touches anything else, or anyone else touches that folder.
+
+- `src/lib/live.ts` loads it (zod shapes + cross-checks). Order: `SITE_DATA=fallback` forces
+  `src/data/fallback/`; else valid `live/` wins; invalid `live/` falls back with a build warning; an invalid
+  fallback fails the build.
+- `src/data/fallback/` is a committed snapshot in the same shape, made by the same exporter (`--dry-run`).
+  Refresh it by copying a dry run's three files in.
+- The visual suite runs against `npm run build:test` (`SITE_DATA=fallback`), so baselines don't move when the
+  feed does; `tests/visual/global-setup.js` refuses a live build. So the test flow is
+  `npm run build:test && npm run visual`.
+- Change the contract in `src/lib/live.ts`, then `npm run build:live-schema` (regenerates
+  `tools/site-export/live.schema.json`; `npm run build` fails if it's stale) and redeploy the exporter.

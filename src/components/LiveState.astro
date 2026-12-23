@@ -1,0 +1,13 @@
+---
+// A live node's status in words (the sky's ring says the same thing): "Last ok 2026-12-23", "Failed
+// 2026-12-22", "Up 5 days". Nothing renders for a node the feed doesn't cover. The page's stale check swaps
+// the words for "No signal" (data-feed-word).
+import { liveStatus } from '../lib/live';
+interface Props {
+  id: string;
+  first?: boolean;
+}
+const { id, first = true } = Astro.props;
+const s = liveStatus(id);
+---
+{s && <p class="handle live-state"><span class:list={['state', s.ring, { first }]} data-feed-word>{s.word}</span></p>}

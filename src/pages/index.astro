@@ -7,6 +7,8 @@ import ChannelUnit from '../components/ChannelUnit.astro';
 import Legend from '../components/Legend.astro';
 import Tally from '../components/Tally.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import FeedLine from '../components/FeedLine.astro';
+import LiveState from '../components/LiveState.astro';
 import { getSite } from '../lib/site';
 
 const site = getSite();
@@ -42,11 +44,12 @@ const STOPS = 7; // sections after the hero; the readout counts "01 / 07" … "0
     <Section id="machines" focus="wiring" name="The wiring" num="02" label="The machines">
       <Unit title="What runs what" say="The same map, put in order. Two machines do the repeating work, each on its own computer. phluu. is made by hand.">
         <Legend />
+        <FeedLine />
       </Unit>
     </Section>
 
     <Section id="stream-clipper" focus="clipper" name={clipper.name} num="03" label="The machines">
-      <Unit title={clipper.title} say={clipper.say} specs={clipper.specs} />
+      <Unit title={clipper.title} say={clipper.say} specs={clipper.specs}><LiveState slot="before" id="clipper" /></Unit>
     </Section>
 
     <Section id="pipeline" focus="pipeline" name={pipeline.name} num="04" label="The machines">
@@ -54,7 +57,7 @@ const STOPS = 7; // sections after the hero; the readout counts "01 / 07" … "0
     </Section>
 
     <Section id="homelab" focus="homelab" name={homelab.name} num="05" label="Homelab">
-      <Unit title={homelab.title} say={homelab.say} specs={homelab.specs} />
+      <Unit title={homelab.title} say={homelab.say} specs={homelab.specs}><LiveState slot="before" id="homelab" /></Unit>
     </Section>
 
     <Section id="receipts" class="receipts" focus="receipts" name="Receipts" num="06" label="Receipts">
