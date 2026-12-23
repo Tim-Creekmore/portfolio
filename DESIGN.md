@@ -98,10 +98,13 @@ on true black.
   (Homelab → Stream Clipper → Shorts; Workstation → Waiver Lab pipeline → The Waiver Lab; Tim → phluu. by hand;
   voice into the pipeline; dotted homelab timers: stats every 3 h, nightly backup), then loosen back.
 - **Receipts as moons.** The graded calls orbit the Receipts ledger node in real call order (hit = filled with
-  champagne ring, miss = hollow), marked FIRST CALL and LATEST. Hits/misses only, never player names.
+  champagne ring, miss = hollow), marked FIRST CALL and LATEST. Hits/misses only, never player names (those are
+  on /receipts only).
 - **Truth rules.** Pulses only on wires that really run unattended. A node's ring shows its real status. If the
   data is a snapshot, the page says "Snapshot <date>". Nothing is drawn that isn't true; the graph data is an
-  allowlist (never the private projects named in `.privacy-terms.local`, money, people's names, hostnames).
+  allowlist (never the private projects named in `.privacy-terms.local`, money, private people's names, hostnames).
+- **Names (Tim, 2026-12-23).** No private people's names anywhere: league-mates, team owners, chat usernames,
+  family. NFL players named in The Waiver Lab's receipts are public athletes and are allowed on /receipts only.
 - **Where it doesn't appear:** the graph is the homepage's. Deeper pages may show a small static local graph of
   their own node only, never the full drifting sky. /resume has no canvas.
 
@@ -148,6 +151,25 @@ Two voices that never mix (see `.research/round2/r2-3-voice-and-copy.md`):
 - Social share image (1200×630 PNG): a still frame of the sky on black with "Tim Creekmore" in Jura 300 pearl and
   the pitch in Hanken; champagne only on the focused wires.
 - Off season: switched by hand (a single flag in the site data, `season: "in" | "off"`), never by date.
+- Internal "more" links inside a section ("See every call" on the homepage and /systems): the footer link style
+  (Jura 500 0.75rem uppercase, pearl text, `line` underline, champagne underline on hover). No arrow: "↗" is
+  for outbound links only. The two Watch links stay the only `.go` links.
+
+### /receipts (decided 2026-12-23)
+
+- Order: header, 01 Record (the tally numeral, the record in words with the hit rate, a SNAPSHOT stamp with the
+  data's date and week, the record by kind of call), 02 Open, 03 Graded. Open calls come first because the newest
+  calls are the ones a visitor just watched, and their dates prove they were made before the games. Graded calls
+  are in call order, the same order as the moons. Every miss is shown.
+- A call is a row in an `ol`, never a table. Rows are separated by 1px `line` hairlines (top of each, bottom of
+  the last). Desktop: four columns (date made 6.6rem · player 1fr · call 9.5rem · result 4.2rem), each a value
+  line (Jura 400 1rem) over a micro line (MADE / team · position / weeks). Phone (≤ 860px): three lines: player +
+  team · position with the result at the right; call + weeks; MADE + date.
+- Result marks echo the moons, words always beside them: HIT = solid pearl dot, MISS = hollow 1px pearl ring,
+  OPEN = dotted 1px ring in ink-faint (dotted = waiting on a timer, here the games). No green/red, no champagne.
+- Calls that never went out in a YouTube video carry a micro "Not on YouTube" mark and count the same.
+- Call kinds in plain words: Start, Sit, Pick up (add), Stash, Fake breakout, Pass, each with a one-line "hit if"
+  rule in the record. Data comes only from `src/data/receipts.json` (`npm run sync:receipts`, an allowlist).
 
 ## Not covered yet
 
