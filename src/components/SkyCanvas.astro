@@ -3,12 +3,17 @@
 // The graph arrives as JSON (from src/lib/site.ts) and src/scripts/sky.js draws it. All decoration:
 // aria-hidden, and the page reads the same without it.
 import { getSkyData } from '../lib/site';
+import { getLiveSky } from '../lib/live';
 interface Props {
   stops: number;
   first: string;
 }
 const { stops, first } = Astro.props;
-const data = getSkyData();
+// The live feed (src/lib/live.ts) overlays real statuses on the nodes the server watches and carries the
+// last 7 days of real events for the pulse replay.
+const sky = getSkyData();
+const live = getLiveSky();
+const data = { ...sky, status: { ...sky.status, ...live.status }, live };
 ---
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="scrim" aria-hidden="true"></div>

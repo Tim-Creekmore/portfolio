@@ -3,7 +3,8 @@
 // A data file that doesn't match its schema, or doesn't add up, fails the build.
 import siteJson from '../data/site.json';
 import graphJson from '../data/graph.json';
-import { siteSchema, graphSchema, type Site, type Graph } from './schemas';
+import receiptsJson from '../data/receipts.json';
+import { siteSchema, graphSchema, receiptsSchema, type Site, type Graph, type Receipts, type CallCategory } from './schemas';
 
 export type Status = 'live' | 'build' | 'off';
 
@@ -22,6 +23,7 @@ function parse<T>(name: string, schema: { safeParse: (v: unknown) => any }, valu
 
 const site = parse<Site>('site.json', siteSchema, siteJson);
 const graph = parse<Graph>('graph.json', graphSchema, graphJson);
+const receipts = parse<Receipts>('receipts.json', receiptsSchema, receiptsJson);
 
 // "season" means live in season and off out of it (DESIGN.md: switched by hand, never by date).
 function resolveStatus(s: string): Status {
@@ -56,6 +58,27 @@ for (const u of site.units) if (!ids.has(u.id)) fail(`site.json unit "${u.id}" i
 
 const calls = site.snapshot.calls;
 const right = calls.reduce<number>((a, b) => a + b, 0);
+
+// receipts.json (the /receipts list) and snapshot.calls (the homepage record and the moons) must tell the
+// same story: same graded calls, same order, same hits.
+for (const [k, list] of [['graded', receipts.graded], ['open', receipts.open]] as const) {
+  list.forEach((c, i) => {
+    if (c.window[0] > c.window[1]) fail(`receipts.json ${k}[${i}] (${c.made_on}) has a window that ends before it starts`);
+    if (i && list[i - 1].made_on > c.made_on) fail(`receipts.json ${k} isn't sorted by made_on; run npm run sync:receipts`);
+  });
+}
+{
+  const fromReceipts = receipts.graded.map((c) => (c.hit ? 1 : 0));
+  const hits = fromReceipts.reduce<number>((a, b) => a + b, 0);
+  if (fromReceipts.length !== calls.length || hits !== right || fromReceipts.join() !== calls.join()) {
+    fail(
+      `receipts.json and site.json snapshot.calls disagree: receipts has ${hits} hits of ${fromReceipts.length} graded, ` +
+        `snapshot.calls has ${right} of ${calls.length}` +
+        (fromReceipts.length === calls.length && hits === right ? ' (same totals, different order)' : '') +
+        '. Run npm run sync:receipts -- --update-snapshot, or fix site.json by hand.',
+    );
+  }
+}
 
 export interface Unit {
   id: string;
@@ -119,6 +142,48 @@ export function getLinks(id: string) {
     .map((e) => label(e.from));
   const runsOn = graph.edges.filter((e) => e.from === id && e.style === 'host').map((e) => label(e.to));
   return { uses, planned, inputs, runsOn };
+}
+
+// Plain words for each kind of call, and what makes it a hit (the grading rules of the receipts file).
+export const CALL: Record<CallCategory, { word: string; hit: string }> = {
+  start: { word: 'Start', hit: 'Hit if he scores like a starter that week.' },
+  sit: { word: 'Sit', hit: 'Hit if he doesn’t score like a starter that week.' },
+  add: { word: 'Pick up', hit: 'Grab him off waivers. Hit if he keeps getting the ball for three weeks.' },
+  stash: { word: 'Stash', hit: 'Grab him now for later. Hit if he keeps getting the ball for three weeks.' },
+  fake_breakout: { word: 'Fake breakout', hit: 'His points jumped but his touches didn’t. Hit if he cools off.' },
+  pass: { word: 'Pass', hit: 'Leave him: his role is ending. Hit if he cools off.' },
+};
+const ORDER: CallCategory[] = ['start', 'sit', 'add', 'stash', 'fake_breakout', 'pass'];
+
+// For /receipts: every call by name, graded and open, plus the record by kind of call.
+export function getReceipts() {
+  const row = (c: Receipts['open'][number]) => ({
+    made: c.made_on,
+    name: c.name,
+    team: c.team,
+    position: c.position,
+    category: c.category,
+    call: CALL[c.category].word,
+    weeks: c.window[0] === c.window[1] ? `Week ${c.window[0]}` : `Weeks ${c.window[0]}–${c.window[1]}`,
+    youtube: c.youtube,
+  });
+  const graded = receipts.graded.map((c) => ({ ...row(c), result: c.hit ? ('hit' as const) : ('miss' as const) }));
+  const open = receipts.open.map((c) => ({ ...row(c), result: 'open' as const }));
+  const hits = graded.filter((c) => c.result === 'hit').length;
+  const present = new Set([...receipts.graded, ...receipts.open].map((c) => c.category));
+  return {
+    date: receipts.date,
+    throughWeek: receipts.data_through_week,
+    graded,
+    open,
+    hits,
+    rate: Math.round((hits / graded.length) * 100),
+    notOnYouTube: graded.filter((c) => !c.youtube).length,
+    kinds: ORDER.filter((k) => present.has(k)).map((k) => {
+      const g = graded.filter((c) => c.category === k);
+      return { id: k, ...CALL[k], n: g.length, hits: g.filter((c) => c.result === 'hit').length, open: open.filter((c) => c.category === k).length };
+    }),
+  };
 }
 
 export type SiteData = ReturnType<typeof getSite>;

@@ -98,10 +98,13 @@ on true black.
   (Homelab → Stream Clipper → Shorts; Workstation → Waiver Lab pipeline → The Waiver Lab; Tim → phluu. by hand;
   voice into the pipeline; dotted homelab timers: stats every 3 h, nightly backup), then loosen back.
 - **Receipts as moons.** The graded calls orbit the Receipts ledger node in real call order (hit = filled with
-  champagne ring, miss = hollow), marked FIRST CALL and LATEST. Hits/misses only, never player names.
+  champagne ring, miss = hollow), marked FIRST CALL and LATEST. Hits/misses only, never player names (those are
+  on /receipts only).
 - **Truth rules.** Pulses only on wires that really run unattended. A node's ring shows its real status. If the
   data is a snapshot, the page says "Snapshot <date>". Nothing is drawn that isn't true; the graph data is an
-  allowlist (never the private projects named in `.privacy-terms.local`, money, people's names, hostnames).
+  allowlist (never the private projects named in `.privacy-terms.local`, money, private people's names, hostnames).
+- **Names (Tim, 2026-12-23).** No private people's names anywhere: league-mates, team owners, chat usernames,
+  family. NFL players named in The Waiver Lab's receipts are public athletes and are allowed on /receipts only.
 - **Where it doesn't appear:** the graph is the homepage's. Deeper pages may show a small static local graph of
   their own node only, never the full drifting sky. /resume has no canvas.
 
@@ -148,7 +151,59 @@ Two voices that never mix (see `.research/round2/r2-3-voice-and-copy.md`):
 - Social share image (1200×630 PNG): a still frame of the sky on black with "Tim Creekmore" in Jura 300 pearl and
   the pitch in Hanken; champagne only on the focused wires.
 - Off season: switched by hand (a single flag in the site data, `season: "in" | "off"`), never by date.
+- Internal "more" links inside a section ("See every call" on the homepage and /systems): the footer link style
+  (Jura 500 0.75rem uppercase, pearl text, `line` underline, champagne underline on hover). No arrow: "↗" is
+  for outbound links only. The two Watch links stay the only `.go` links.
+
+### /receipts (decided 2026-12-23)
+
+- Order: header, 01 Record (the tally numeral, the record in words with the hit rate, a SNAPSHOT stamp with the
+  data's date and week, the record by kind of call), 02 Open, 03 Graded. Open calls come first because the newest
+  calls are the ones a visitor just watched, and their dates prove they were made before the games. Graded calls
+  are in call order, the same order as the moons. Every miss is shown.
+- A call is a row in an `ol`, never a table. Rows are separated by 1px `line` hairlines (top of each, bottom of
+  the last). Desktop: four columns (date made 6.6rem · player 1fr · call 9.5rem · result 4.2rem), each a value
+  line (Jura 400 1rem) over a micro line (MADE / team · position / weeks). Phone (≤ 860px): three lines: player +
+  team · position with the result at the right; call + weeks; MADE + date.
+- Result marks echo the moons, words always beside them: HIT = solid pearl dot, MISS = hollow 1px pearl ring,
+  OPEN = dotted 1px ring in ink-faint (dotted = waiting on a timer, here the games). No green/red, no champagne.
+- Calls that never went out in a YouTube video carry a micro "Not on YouTube" mark and count the same.
+- Call kinds in plain words: Start, Sit, Pick up (add), Stash, Fake breakout, Pass, each with a one-line "hit if"
+  rule in the record. Data comes only from `src/data/receipts.json` (`npm run sync:receipts`, an allowlist).
 
 ## Not covered yet
 
 (nothing open)
+
+## Live feed (phase 2, decided 2026-12-23)
+
+The home server pushes real data every 3 hours (`src/data/live/`, contract in `tools/site-export/README.md`).
+These rules add to "Signature element", "Colour" (status) and "Motion"; nothing above changes.
+
+- **Pulses are real events.** Each wire with counts in `edges.json` replays the last 7 days: one pulse per
+  event, at most 6 a day per wire (a busier day draws 6). One loop is the drift cycle, 70 s; each day gets
+  10 s, oldest first, so the newest day (the last 24 h) plays last and brighter (older days at 55%). A
+  visitor joins 4 days in, so the newest day arrives within ~30 s. Pulses travel 3.2 s on solid wires and
+  5.5 s on timer wires (back toward the homelab), and run 0.55× slower on phones like everything else. A wire
+  with no counts, or only zeros in the last 7 days, gets **no pulses**: today that includes the
+  workstation's wires (the server can't see them) and, when it's quiet, the Shorts wire. Never faked.
+- **Fallback builds have no pulses.** A build from `src/data/fallback/` (no feed, or `SITE_DATA=fallback`)
+  keeps its dated statuses but draws no pulses: a snapshot can't vouch that a wire runs now.
+- **Status rings, champagne only, no red or green:**
+  - ok = the closed ring + the slow ping (as "live" above).
+  - building = the open ring that turns slowly (unchanged).
+  - **failed** = the closed ring with one small gap at the top (about 0.4 rad either side), standing still,
+    no ping. The kind line and the page text say "FAILED" and the date: "Machine · failed 2026-12-22",
+    "Failed 2026-12-22". In text the dot is a hairline ring with the same gap; the legend adds "broken ring:
+    failed".
+  - idle = the closed ring, no ping ("Idle · last ok <date>").
+  - **no signal** (stale): when the feed's `as_of` is more than `stale_after_h` (12) hours behind the
+    visitor's clock, every status ring dims to a hollow pearl hairline (about 30%), no ping, no spin, and all
+    pulses stop. Nodes the feed covers say "no signal" in the sky and "No signal" in the page text.
+- **The feed line**, under the legend in "02 The machines", micro-label style: "Live · as of 2026-12-23
+  18:00 UTC" (the feed's 3-hour slot, never the build's clock), "No signal · last 2026-12-23 18:00 UTC" when
+  stale, "Snapshot 2026-12-23 · not live" from the fallback. The stale check is a few lines of inline JS
+  that re-checks every 10 minutes; without JS the line keeps its build-time words.
+- **Status words in the page** (homepage units, /systems): dated, so they stay true on a snapshot: "Last ok
+  2026-12-23", "Up 5 days · 2026-12-23", "Failed 2026-12-22", "Idle · last ok 2026-12-20".
+- Reduced motion: no pulses (as before); rings and words follow the same states, drawn still.

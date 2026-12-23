@@ -14,7 +14,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The fence around the home server's bot (tools/site-export/). Its deploy key can push anything, so this is
+  # the real check: a commit by the bot may change only src/data/live/, and nobody else may change that folder.
+  # Then the private-data check runs over src/data/ (the feed included) before anything is built.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      BOT_NAME: site-export bot
+      BOT_EMAIL: 162663439+Tim-Creekmore@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Bot commits touch only src/data/live/, and only the bot touches it
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            commits=$(git rev-list "$BEFORE..HEAD")
+          else
+            commits=$(git rev-parse HEAD)
+          fi
+          bad=0
+          for c in $commits; do
+            name=$(git show -s --format=%an "$c"); email=$(git show -s --format=%ae "$c")
+            files=$(git diff-tree --no-commit-id --name-only -r -m --first-parent "$c" | sort -u)
+            if [ "$name" = "$BOT_NAME" ]; then
+              if [ "$email" != "$BOT_EMAIL" ]; then echo "::error::$c: bot name with the wrong email"; bad=1; fi
+              outside=$(printf '%s\n' "$files" | grep -v '^src/data/live/' | grep -v '^$' || true)
+              if [ -n "$outside" ]; then echo "::error::$c: the bot changed files outside src/data/live/:"; echo "$outside"; bad=1; fi
+            elif [ "$(git rev-list --parents -n1 "$c" | wc -w)" -le 2 ]; then
+              # (merge commits are skipped: merging main back into dev carries the bot's own changes)
+              inside=$(printf '%s\n' "$files" | grep '^src/data/live/' || true)
+              if [ -n "$inside" ]; then echo "::error::$c: src/data/live/ is written only by the bot (author: $name)"; bad=1; fi
+            fi
+          done
+          exit $bad
+      - name: Nothing private in src/data/ (the live feed included)
+        run: node scripts/check-privacy.mjs --data-only
+        env:
+          PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
+
   build:
+    needs: guard
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -1,0 +1,11 @@
+[Unit]
+Description=Live feed for the public site, every 3 hours (UTC slots)
+
+[Timer]
+# 10 minutes into each 3-hour UTC slot, so as_of (the slot) is never ahead of the run.
+OnCalendar=*-*-* 00/3:10:00 UTC
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
