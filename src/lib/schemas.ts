@@ -84,3 +84,27 @@ export const graphSchema = z.object({
 export type Site = z.infer<typeof siteSchema>;
 export type Graph = z.infer<typeof graphSchema>;
 export type FocusKey = z.infer<typeof focusKey>;
+
+// src/data/receipts.json, written by scripts/sync-receipts.mjs. Only these fields, nothing else (strict).
+const call = {
+  made_on: isoDate,
+  name: z.string().min(1),
+  team: z.string().regex(/^[A-Z]{2,3}$/, 'team is an NFL abbreviation, e.g. JAX'),
+  position: z.enum(['QB', 'RB', 'WR', 'TE']),
+  category: z.enum(['start', 'sit', 'add', 'stash', 'fake_breakout', 'pass']),
+  confidence: z.enum(['high', 'medium', 'low']),
+  window: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  youtube: z.boolean(),
+};
+export const receiptsSchema = z
+  .object({
+    $comment: z.string().optional(),
+    date: isoDate,
+    data_through_week: z.number().int().positive(),
+    graded: z.array(z.object({ ...call, hit: z.boolean() }).strict()).min(1),
+    open: z.array(z.object(call).strict()),
+  })
+  .strict();
+
+export type Receipts = z.infer<typeof receiptsSchema>;
+export type CallCategory = Receipts['graded'][number]['category'];

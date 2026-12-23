@@ -9,6 +9,7 @@
     "build:og": "node scripts/build-og-card.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
+    "sync:receipts": "node scripts/sync-receipts.mjs",
     "serve:dist": "node scripts/static-server.mjs dist 3000",
     "visual": "playwright test",
     "audit:lighthouse": "npx lighthouse http://localhost:3000 --only-categories=performance,accessibility,best-practices,seo",
