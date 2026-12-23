@@ -60,8 +60,8 @@ const STOPS = 7; // sections after the hero; the readout counts "01 / 07" … "0
     <Section id="receipts" class="receipts" focus="receipts" name="Receipts" num="06" label="Receipts">
       <Tally right={right} graded={graded} />
       <p class="cap">{off ? `Calls right, of ${graded} graded. Final record.` : `Calls right, of ${graded} graded so far.`}</p>
-      <p class="say">The Waiver Lab logs every call before the games and grades it after. Every miss is listed.</p>
-      <p class="handle">Snapshot {site.snapshotDate}<br />Moons are in the order the calls were made</p>
+      <p class="say">The Waiver Lab logs every call before the games and grades it after. Misses stay in the count.</p>
+      <p class="handle">Snapshot {site.snapshotDate}<br />Moons are in the order the calls were made<br />Hollow moon = a miss</p>
     </Section>
 
     <Section id="operator" class="op" focus="end" name="Operator" num="07" label="Operator">
