@@ -32,6 +32,29 @@ test('home: all text and numbers render without JS', async ({ page }) => {
   });
 });
 
+// /receipts is static: every call, its date made and its result are in the HTML.
+test('receipts: every call renders without JS', async ({ page }) => {
+  const r = JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'receipts.json'), 'utf8'));
+  await page.goto('/receipts/');
+  await expect(page.locator('.tally .n')).toHaveText(right);
+  await expect(page.locator('.tally .of b')).toHaveText(graded);
+  await expect(page.locator('main')).toContainText(`Snapshot ${r.date}`);
+  await expect(page.locator('#open li.call')).toHaveCount(r.open.length);
+  await expect(page.locator('#graded li.call')).toHaveCount(r.graded.length);
+  await expect(page.locator('#graded li.call.hit')).toHaveCount(Number(right));
+  await expect(page.locator('#graded li.call.miss')).toHaveCount(Number(graded) - Number(right));
+  // graded rows are in call order, each with its date made and the player's name
+  const rows = page.locator('#graded li.call');
+  for (const [i, c] of r.graded.entries()) {
+    await expect(rows.nth(i).locator('.d')).toHaveText(c.made_on);
+    await expect(rows.nth(i).locator('.name')).toHaveText(c.name);
+    await expect(rows.nth(i).locator('.res')).toHaveText(c.hit ? 'Hit' : 'Miss');
+  }
+  await expect(page.locator('#open li.call .res').first()).toHaveText('Open');
+  const noYT = [...r.graded, ...r.open].filter((c) => !c.youtube).length;
+  await expect(page.locator('.noyt')).toHaveCount(noYT);
+});
+
 test('systems: every unit renders without JS', async ({ page }) => {
   await page.goto('/systems/');
   for (const u of site.units) await expect(page.locator(`#${u.id} h3`)).toHaveText(u.name);
