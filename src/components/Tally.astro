@@ -1,0 +1,19 @@
+---
+// The receipts numeral: "10 / 19". The sky draws the same calls as moons.
+interface Props {
+  right: number;
+  graded: number;
+}
+const { right, graded } = Astro.props;
+---
+<p class="tally" aria-label={`${right} of ${graded} calls right`}><span class="n">{right}</span><span class="of">/ <b>{graded}</b></span></p>
+<style>
+  .tally { display: flex; align-items: flex-end; gap: 0.08em; color: var(--ink); font-family: var(--font-display); font-weight: 300; line-height: 0.8; white-space: nowrap; margin-left: -0.04em; }
+  .n { font-size: clamp(8rem, 13.5vw, 13.5rem); letter-spacing: -0.02em; }
+  .of { font-size: clamp(1.5rem, 2.3vw, 2.3rem); letter-spacing: 0.04em; color: var(--ink-faint); padding-bottom: 0.3em; }
+  .of b { font-weight: 300; color: var(--ink); }
+  @media (max-width: 860px) {
+    .n { font-size: 40vw; }
+    .of { font-size: 1.5rem; }
+  }
+</style>

@@ -1,0 +1,50 @@
+---
+// The living system graph behind the homepage, plus its scrim, scroll rail and readout.
+// The graph arrives as JSON (from src/lib/site.ts) and src/scripts/sky.js draws it. All decoration:
+// aria-hidden, and the page reads the same without it.
+import { getSkyData } from '../lib/site';
+interface Props {
+  stops: number;
+  first: string;
+}
+const { stops, first } = Astro.props;
+const data = getSkyData();
+---
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="scrim" aria-hidden="true"></div>
+<div class="rail" aria-hidden="true"><i id="rail"></i></div>
+<div class="readout" aria-hidden="true"><span><b id="ro-n">00</b> / {String(stops).padStart(2, '0')}</span><b id="ro-name">{first}</b></div>
+<script type="application/json" id="sky-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+<script>
+  import '../scripts/sky.js';
+</script>
+<style is:global>
+  #sky { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100svh; display: block; background: #000; z-index: 0; }
+  .scrim { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg, #000 0, #000 24%, rgba(0, 0, 0, 0.7) 36%, rgba(0, 0, 0, 0) 46%); }
+
+  /* scroll rail: a hairline that fills with the accent as the map is travelled */
+  .rail { position: fixed; left: calc(var(--gutter) - 3.2vw); top: 14vh; bottom: 14vh; width: 1px; background: var(--line); z-index: 3; }
+  .rail i { position: absolute; left: 0; top: 0; width: 1px; height: 100%; transform-origin: 0 0; transform: scaleY(var(--p, 0)); background: var(--accent-v); }
+
+  /* readout: says where the camera is */
+  .readout { position: fixed; right: 3.2vw; bottom: 2.4rem; z-index: 3; font: 500 0.6875rem/1 var(--font-display); letter-spacing: 0.28em; text-transform: uppercase; color: var(--ink-faint); display: flex; gap: 1.4em; align-items: baseline; }
+  .readout b { font-weight: 500; color: var(--ink); }
+
+  .sky-page main { position: relative; z-index: 2; }
+  .sky-page .stop { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+    padding: 16vh 0 16vh var(--gutter); width: calc(var(--gutter) + var(--col)); }
+  .sky-page .stop + .stop { margin-top: 16vh; }
+
+  /* phone: the map becomes a fixed window above the text, so text never sits on the graph */
+  @media (max-width: 860px) {
+    #sky { height: var(--map-h); inset: 0 0 auto 0; z-index: 4; }
+    .scrim { z-index: 4; inset: var(--map-h) 0 auto 0; height: 1.4rem; background: linear-gradient(180deg, #000, rgba(0, 0, 0, 0)); }
+    .rail { display: none; }
+    .readout { position: fixed; left: 1.5rem; right: auto; bottom: auto; top: 1.1rem; z-index: 5; font-size: 0.625rem; letter-spacing: 0.24em; }
+    .sky-page main { padding-top: var(--map-h); }
+    .sky-page .stop { min-height: 0; width: auto; padding: 5.5rem 1.5rem 5.5rem; display: block; }
+    .sky-page .stop + .stop { margin-top: 0; }
+    .sky-page .stop:last-of-type { padding-bottom: 5rem; min-height: calc(100svh - var(--map-h)); }
+  }
+</style>

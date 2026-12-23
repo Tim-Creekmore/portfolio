@@ -1,0 +1,19 @@
+---
+// How to read the wiring: the same line styles the graph draws.
+---
+<ul class="legend" aria-label="How to read the wiring">
+  <li><i></i>runs on its own</li>
+  <li><i class="hand"></i>by hand</li>
+  <li><i class="watch"></i>checks in on a timer</li>
+  <li><i class="ring live"></i>closed ring: live</li>
+  <li><i class="ring build"></i>open ring: building</li>
+</ul>
+<style>
+  .legend { list-style: none; margin-top: 2.4rem; display: grid; row-gap: 0.9rem; }
+  li { display: flex; align-items: center; gap: 1.3em; font: 500 0.6875rem/1 var(--font-display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-faint); }
+  i { display: block; flex: none; width: 3.4em; height: 0; border-top: 1px solid var(--ink); }
+  i.hand { border-top-style: dashed; }
+  i.watch { border-top-style: dotted; }
+  i.ring { width: 0.8em; height: 0.8em; margin: 0 1.3em; border: 1px solid var(--ink); border-radius: 50%; }
+  i.build { border-right-color: transparent; transform: rotate(45deg); }
+</style>

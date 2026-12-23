@@ -6,22 +6,51 @@ const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)))
 const dist = join(root, 'dist');
 const distWithSep = dist.endsWith(sep) ? dist : dist + sep;
 
-// Matches astro.config.mjs `site`. og:image/twitter:image meta content
+// Read from astro.config.mjs `site`, so there is one source. og:image/twitter:image meta content
 // values are absolute URLs on this origin; strip it so the remaining path
 // can be checked against dist/ like any other internal link.
-const SITE_ORIGIN = 'https://www.timothycreekmore.com';
+const configText = readFileSync(join(root, 'astro.config.mjs'), 'utf8');
+const SITE_ORIGIN = (configText.match(/\bsite:\s*['"]([^'"]+)['"]/) || [])[1]?.replace(/\/$/, '');
+if (!SITE_ORIGIN) {
+  console.error('Could not read `site` from astro.config.mjs.');
+  process.exit(1);
+}
+
+// Every URL the old site published, plus the PDF. Each must still resolve in dist/ (to a page or a
+// redirect stub), so "old links don't 404" is a build failure, not a memory.
+const LEGACY_URLS = [
+  '/game/', '/game/play/', '/notes/', '/notes/repair-debugging/', '/notes/ocr-human-review/',
+  '/notes/biomes-data-assets/', '/portfolio/', '/prophetcma.html', '/signature-extraction.html',
+  '/ai-engineering-sandbox.html', '/resume/', '/resume.pdf',
+];
 
 if (!existsSync(dist)) {
   console.error('No dist/ directory. Run "npx astro build" first.');
   process.exit(1);
 }
 
-function walk(dir) {
+function walk(dir, ext = '.html') {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(full));
-    else if (entry.name.endsWith('.html')) out.push(full);
+    if (entry.isDirectory()) out.push(...walk(full, ext));
+    else if (entry.name.endsWith(ext)) out.push(full);
+  }
+  return out;
+}
+
+// url(...) references in CSS (inline <style> blocks and built stylesheets): fonts and images.
+function cssUrls(css) {
+  return [...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].map((m) => m[2]);
+}
+
+// The target of a meta refresh (<meta http-equiv="refresh" content="0; url=/">).
+function refreshTargets(html) {
+  const out = [];
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    if (!/http-equiv=["']?refresh/i.test(tag)) continue;
+    const m = tag.match(/content=["'][^"']*?url=([^"']+)["']/i);
+    if (m) out.push(m[1].trim());
   }
   return out;
 }
@@ -93,11 +122,24 @@ function extractMetaImageRefs(html) {
 let failures = 0;
 let linkCount = 0;
 const files = walk(dist);
+const sources = [
+  ...files.map((file) => {
+    const html = readFileSync(file, 'utf8');
+    const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
+    return {
+      file,
+      refs: [
+        ...[...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]),
+        ...extractMetaImageRefs(html),
+        ...refreshTargets(html),
+        ...cssUrls(styles),
+      ],
+    };
+  }),
+  ...walk(dist, '.css').map((file) => ({ file, refs: cssUrls(readFileSync(file, 'utf8')) })),
+];
 
-for (const file of files) {
-  const html = readFileSync(file, 'utf8');
-  const hrefSrcRefs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
-  const refs = [...hrefSrcRefs, ...extractMetaImageRefs(html)];
+for (const { file, refs } of sources) {
   // Note: no `srcset` or `poster` attribute appears anywhere in the built
   // output today, so they're intentionally not extracted here.
 
@@ -113,14 +155,17 @@ for (const file of files) {
       continue;
     }
 
-    // Only local, absolute-path references are checkable offline. Skip:
-    //   - external links (https://, http://) and protocol-relative (//)
-    //     (an og:image/twitter:image value already had this site's own
-    //     origin stripped above, so a surviving http(s) URL here is a
-    //     genuinely different origin, correctly left unchecked)
-    //   - mailto:, tel:, data: URIs (e.g. the inline SVG favicon)
-    if (!ref.startsWith('/')) continue;
-    if (ref.startsWith('//')) continue;
+    // External links (http:, https:, protocol-relative //) and mailto:, tel:, data: URIs are not
+    // checked here (an og:image value already had this site's own origin stripped above). Anything
+    // else that isn't root-absolute is a relative link: it resolves differently on every page and
+    // on github.io vs the custom domain, so it is an error.
+    if (/^(?:https?:|mailto:|tel:|data:)/i.test(ref) || ref.startsWith('//')) continue;
+    if (!ref.startsWith('/')) {
+      linkCount++;
+      console.error(`Relative link in ${file.replace(root, '.')}: ${ref} (use a root-absolute path or a full URL)`);
+      failures++;
+      continue;
+    }
 
     linkCount++;
 
@@ -146,7 +191,15 @@ for (const file of files) {
   }
 }
 
-console.log(`Checked ${files.length} pages, ${linkCount} local links.`);
+for (const url of LEGACY_URLS) {
+  linkCount++;
+  if (!resolveTarget(url.split('#')[0])) {
+    console.error(`Legacy URL no longer resolves: ${url} (add a redirect in astro.config.mjs)`);
+    failures++;
+  }
+}
+
+console.log(`Checked ${files.length} pages and their CSS, ${linkCount} local links (incl. ${LEGACY_URLS.length} legacy URLs).`);
 if (failures > 0) {
   console.error(`${failures} broken link(s).`);
   process.exit(1);

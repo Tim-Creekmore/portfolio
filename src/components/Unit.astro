@@ -1,0 +1,20 @@
+---
+// One thing in the system: a name, what it does, and optionally its spec list.
+import SpecList from './SpecList.astro';
+interface Props {
+  title: string;
+  say?: string;
+  specs?: [string, string][];
+  id?: string;
+  heading?: 'h2' | 'h3';
+}
+const { title, say, specs, id, heading = 'h3' } = Astro.props;
+const H = heading;
+---
+<div class="unit" id={id}>
+  <H class="unit-name">{title}</H>
+  <slot name="before" />
+  {say && <p class="say">{say}</p>}
+  <slot />
+  {specs && specs.length > 0 && <SpecList rows={specs} />}
+</div>

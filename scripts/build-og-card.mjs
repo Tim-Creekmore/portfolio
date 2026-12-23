@@ -1,75 +1,58 @@
-// Renders the social share card to public/assets/images/og-card.png.
+// Renders the social share card (1200x630 PNG, DESIGN.md "Other pages"): a still frame of the
+// homepage's sky on black with the name in Jura 300 and the pitch in Hanken Grotesk. Champagne shows
+// only on the wires the camera is focused on, exactly as the page draws them.
 //
-// This exists because og:image was an SVG, and no major platform renders SVG
-// link previews -- every share of this site produced a blank card. The card is
-// generated rather than hand-exported so it stays in step with the site's
-// palette and type, and so it can be regenerated after a rebrand without
-// needing a design tool.
+// It photographs the real built homepage (served over http, reduced motion = one still frame) instead of
+// a separate mock-up, so the card can't drift from the site. Needs no network: fonts are self-hosted.
 //
-// Run: node scripts/build-og-card.mjs
-//
-// 1200x630 is the size Open Graph consumers crop against; deviceScaleFactor 1
-// keeps the file small enough that slow clients still fetch it before the
-// preview is composed.
+// Run: npm run build && npm run build:og   (then rebuild, so dist/ gets the new card)
 
-import { chromium } from 'playwright';
-import { mkdir } from 'node:fs/promises';
+import { chromium } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const output = join(root, 'public', 'assets', 'images', 'og-card.png');
+const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
+const output = join(root, 'public', 'assets', 'images', 'og-sky.png');
 
-const html = `<!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&display=swap">
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{width:1200px;height:630px;background:#f6f3ec;color:#17171a;
-       font-family:'IBM Plex Sans',sans-serif;position:relative;overflow:hidden}
-  .grid{position:absolute;inset:0;opacity:.55;
-    background-image:linear-gradient(#dcd5c6 1px,transparent 1px),
-                     linear-gradient(90deg,#dcd5c6 1px,transparent 1px);
-    background-size:48px 48px;
-    -webkit-mask-image:linear-gradient(160deg,#000 0%,rgba(0,0,0,.25) 60%,transparent 92%)}
-  .in{position:relative;padding:84px 88px;height:100%;
-      display:flex;flex-direction:column;justify-content:space-between}
-  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:17px;letter-spacing:.2em;
-           text-transform:uppercase;color:#726d62}
-  h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:104px;
-     line-height:1.02;letter-spacing:-.015em;margin:26px 0 20px}
-  .sub{font-size:29px;color:#4b4740;line-height:1.45;max-width:820px}
-  .rule{height:1px;background:#e0d9c9;margin:0 0 26px}
-  .foot{display:flex;justify-content:space-between;align-items:baseline;
-        font-family:'IBM Plex Mono',monospace;font-size:19px;color:#726d62;letter-spacing:.06em}
-  .foot b{color:#23405e;font-weight:500}
-</style></head><body>
-<div class="grid"></div>
-<div class="in">
-  <div>
-    <p class="eyebrow">Software Developer</p>
-    <h1>Timothy Creekmore</h1>
-    <p class="sub">Production software, tested properly &mdash; plus a systems lab disguised as a medieval world.</p>
-  </div>
-  <div>
-    <div class="rule"></div>
-    <div class="foot">
-      <span><b>timothycreekmore.com</b></span>
-      <span>TypeScript &middot; React &middot; Python &middot; SQL</span>
-    </div>
-  </div>
-</div></body></html>`;
+if (!existsSync(join(root, 'dist', 'index.html'))) {
+  console.error('Missing dist/index.html. Run "npm run build" first.');
+  process.exit(1);
+}
 
-const browser = await chromium.launch();
-const page = await browser.newPage({
-  viewport: { width: 1200, height: 630 },
-  deviceScaleFactor: 1,
+const port = await new Promise((resolve) => {
+  const s = createServer().listen(0, () => {
+    const p = s.address().port;
+    s.close(() => resolve(p));
+  });
 });
-await page.setContent(html, { waitUntil: 'networkidle' });
-// The display=swap faces paint in a fallback first; without this the card can
-// be captured mid-swap with the wrong glyph metrics.
-await page.evaluate(() => document.fonts.ready);
-await mkdir(dirname(output), { recursive: true });
-await page.screenshot({ path: output });
-await browser.close();
+const server = spawn(process.execPath, [join(root, 'scripts', 'static-server.mjs'), 'dist', String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((resolve) => server.stdout.once('data', resolve));
 
-console.log(`wrote ${output}`);
+let code = 0;
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
+  // Only the name and the pitch over the sky: no rail, readout, stamp or skip link.
+  await page.addStyleTag({
+    content: `.rail,.readout,.stamp,.skip{display:none!important}
+      .sky-page .hero{padding-left:88px}
+      .sky-page h1{font-size:88px}
+      .sky-page .pitch{font-size:26px;margin-top:30px;max-width:15em}`,
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: output });
+  console.log(`wrote ${output}`);
+} catch (err) {
+  console.error(err.message);
+  code = 1;
+} finally {
+  await browser.close();
+  server.kill();
+}
+process.exit(code);

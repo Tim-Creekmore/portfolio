@@ -1,0 +1,112 @@
+{
+  "$comment": "Hand-edited. To update the numbers, edit snapshot (date, clipperTests, calls) together. Flip season to \"off\" by hand when the fantasy season ends. See README.md.",
+  "season": "in",
+  "snapshot": {
+    "$comment": "Every number on the site that changes. date = the day these were true. calls = The Waiver Lab's graded calls in the order they were made, 1 = right, 0 = missed (no names, ever).",
+    "date": "2026-12-16",
+    "clipperTests": 246,
+    "calls": [0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1]
+  },
+  "person": {
+    "name": "Tim Creekmore",
+    "pitchLead": "I make some of it by hand.",
+    "pitchRest": "The rest runs on machines I built."
+  },
+  "links": {
+    "github": "https://github.com/Tim-Creekmore",
+    "streamClipper": "https://tim-creekmore.github.io/stream-clipper/",
+    "streamClipperPrivacy": "https://tim-creekmore.github.io/stream-clipper/privacy.html"
+  },
+  "channels": [
+    {
+      "id": "phluu",
+      "name": "phluu.",
+      "handle": "@Phluu_",
+      "url": "https://www.youtube.com/@Phluu_",
+      "status": "build",
+      "say": "Modded Minecraft on hardcore, made by hand. Episode 1 is on its way.",
+      "sayWide": "Modded Minecraft on hardcore, made by hand. Episode 1, “My Perfect Start to Hardcore”, is on its way."
+    },
+    {
+      "id": "waiver",
+      "name": "The Waiver Lab",
+      "handle": "@TheWaiverLab.Sports",
+      "url": "https://youtube.com/@TheWaiverLab.Sports",
+      "status": "season",
+      "say": "Fantasy football pickups and start/sit calls, every week. Every call is logged as a receipt, then graded."
+    }
+  ],
+  "units": [
+    {
+      "id": "clipper",
+      "group": "Machines",
+      "name": "Stream Clipper",
+      "say": "It watches Twitch chat. When chat explodes, it cuts that moment into a captioned Short and scores it on a 100-point test. The ones that pass post themselves.",
+      "specs": [
+        ["Input", "Twitch chat spikes"],
+        ["Gate", "100-point test"],
+        ["Output", "up to 3 Shorts a day"],
+        ["Tests", { "stat": "clipperTests" }]
+      ]
+    },
+    {
+      "id": "pipeline",
+      "group": "Machines",
+      "name": "Waiver Lab pipeline",
+      "say": "It reads the week’s numbers and picks the calls. One command builds the week’s video. I record the voice.",
+      "specs": [
+        ["Input", "weekly player data"],
+        ["Run", "one command a week"],
+        ["By hand", "the voice"],
+        ["Runs on", "the workstation"]
+      ]
+    },
+    {
+      "id": "homelab",
+      "group": "Hosts",
+      "name": "Homelab",
+      "title": "A retired i5 desktop",
+      "say": "It runs Ubuntu now. It runs Stream Clipper, pulls channel stats every 3 hours, and backs up phluu. recordings every night.",
+      "specs": [
+        ["Runs", "Stream Clipper"],
+        ["Every 3 h", "channel stats"],
+        ["Nightly", "phluu. backups"]
+      ]
+    },
+    {
+      "id": "desk",
+      "group": "Hosts",
+      "name": "Workstation",
+      "say": "My own desktop. The Waiver Lab pipeline runs here, one command a week.",
+      "specs": [
+        ["Runs", "Waiver Lab pipeline"]
+      ]
+    },
+    {
+      "id": "dash",
+      "group": "Tools",
+      "name": "Status dashboard",
+      "say": "It runs on the homelab. Every 3 hours it pulls the channels’ stats.",
+      "specs": [
+        ["Every 3 h", "channel stats"],
+        ["Runs on", "the homelab"]
+      ]
+    },
+    {
+      "id": "backups",
+      "group": "Tools",
+      "name": "Nightly backups",
+      "say": "It runs on the homelab and backs up phluu. recordings every night.",
+      "specs": [
+        ["Nightly", "phluu. recordings"],
+        ["Runs on", "the homelab"]
+      ]
+    },
+    {
+      "id": "receipts",
+      "group": "Records",
+      "name": "Receipts ledger",
+      "say": "The Waiver Lab logs every call before the games and grades it after."
+    }
+  ]
+}
