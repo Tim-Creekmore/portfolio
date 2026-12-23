@@ -1,5 +1,9 @@
 # /graph mockups (round 1)
 
+> Decided 2026-12-23: A (The Harness) and C (The Score) were both built, as the Wiring and Timeline views of
+> `/telemetry/` (`src/pages/telemetry/`, `src/lib/telemetry.ts`). The rules below are in DESIGN.md under
+> "/telemetry". This folder is design history: nothing in it ships.
+
 Three directions for the `/graph` page. Mockups only: nothing here is wired into the Astro site.
 Open the built files in a browser: `a-harness.html`, `b-orrery.html`, `c-score.html`.
 Rebuild after editing `src/`: `node design/graph/build.mjs`. Add `?stale` to any of them to see "no signal".

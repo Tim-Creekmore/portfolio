@@ -11,6 +11,7 @@
     "check:links": "node scripts/check-links.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
     "sync:receipts": "node scripts/sync-receipts.mjs",
+    "sync:git": "node scripts/sync-git.mjs",
     "check:live-schema": "node --no-warnings scripts/build-live-schema.mjs --check",
     "build:live-schema": "node --no-warnings scripts/build-live-schema.mjs",
     "serve:dist": "node scripts/static-server.mjs dist 3000",

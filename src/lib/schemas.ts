@@ -108,3 +108,20 @@ export const receiptsSchema = z
 
 export type Receipts = z.infer<typeof receiptsSchema>;
 export type CallCategory = Receipts['graded'][number]['category'];
+
+// src/data/git-activity.json, written by scripts/sync-git.mjs. Counts and UTC dates only (strict): there is no
+// field a commit subject, an author, a time of day or a path could ride in on.
+const dayCounts = z.record(isoDate, z.number().int().positive().max(1000));
+const repoActivity = z
+  .object({ first: isoDate, total: z.number().int().positive(), active_days: z.number().int().positive(), days: dayCounts })
+  .strict();
+export const GIT_REPOS = ['clipper', 'pipeline', 'homelab', 'site'] as const;
+export const gitSchema = z
+  .object({
+    $comment: z.string().optional(),
+    as_of: isoDate,
+    from: isoDate,
+    repos: z.object({ clipper: repoActivity, pipeline: repoActivity, homelab: repoActivity, site: repoActivity }).strict(),
+  })
+  .strict();
+export type GitActivity = z.infer<typeof gitSchema>;

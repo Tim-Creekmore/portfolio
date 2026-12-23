@@ -4,7 +4,8 @@
 import siteJson from '../data/site.json';
 import graphJson from '../data/graph.json';
 import receiptsJson from '../data/receipts.json';
-import { siteSchema, graphSchema, receiptsSchema, type Site, type Graph, type Receipts, type CallCategory } from './schemas';
+import gitJson from '../data/git-activity.json';
+import { siteSchema, graphSchema, receiptsSchema, gitSchema, GIT_REPOS, type Site, type Graph, type Receipts, type CallCategory, type GitActivity } from './schemas';
 
 export type Status = 'live' | 'build' | 'off';
 
@@ -24,6 +25,7 @@ function parse<T>(name: string, schema: { safeParse: (v: unknown) => any }, valu
 const site = parse<Site>('site.json', siteSchema, siteJson);
 const graph = parse<Graph>('graph.json', graphSchema, graphJson);
 const receipts = parse<Receipts>('receipts.json', receiptsSchema, receiptsJson);
+const git = parse<GitActivity>('git-activity.json', gitSchema, gitJson);
 
 // "season" means live in season and off out of it (DESIGN.md: switched by hand, never by date).
 function resolveStatus(s: string): Status {
@@ -78,6 +80,18 @@ for (const [k, list] of [['graded', receipts.graded], ['open', receipts.open]] a
         '. Run npm run sync:receipts -- --update-snapshot, or fix site.json by hand.',
     );
   }
+}
+
+// git-activity.json (npm run sync:git): the numbers have to add up, and no day may fall outside its own range.
+if (git.from > git.as_of) fail('git-activity.json: from is after as_of; run npm run sync:git');
+for (const id of GIT_REPOS) {
+  const r = git.repos[id];
+  const days = Object.keys(r.days);
+  const sum = Object.values(r.days).reduce((a, b) => a + b, 0);
+  if (r.first > git.as_of) fail(`git-activity.json ${id}: first commit is after as_of`);
+  if (days.some((d) => d < git.from || d > git.as_of || d < r.first)) fail(`git-activity.json ${id}: a day is outside ${git.from}..${git.as_of}; run npm run sync:git`);
+  if (sum > r.total || days.length > r.active_days) fail(`git-activity.json ${id}: days add up to more than its totals; run npm run sync:git`);
+  if (id !== 'site' && !ids.has(id)) fail(`git-activity.json repo "${id}" isn't a graph node`);
 }
 
 export interface Unit {
@@ -183,6 +197,28 @@ export function getReceipts() {
       const g = graded.filter((c) => c.category === k);
       return { id: k, ...CALL[k], n: g.length, hits: g.filter((c) => c.result === 'hit').length, open: open.filter((c) => c.category === k).length };
     }),
+  };
+}
+
+// For /telemetry (src/lib/telemetry.ts): the graph as written, statuses unresolved, plus what it needs from the
+// other files. Calls carry only the date made, the kind and the result: never the player (those are on
+// /receipts only).
+export function getTelemetrySources() {
+  const status: Record<string, { status: Status; seasonal: boolean }> = {};
+  for (const [id, s] of Object.entries(graph.status)) if (id !== '$comment') status[id] = { status: resolveStatus(s), seasonal: s === 'season' };
+  return {
+    nodes: graph.nodes,
+    edges: graph.edges,
+    status,
+    git,
+    calls: {
+      date: receipts.date,
+      graded: receipts.graded.map((c) => ({ made: c.made_on, hit: c.hit })),
+      open: receipts.open.map((c) => ({ made: c.made_on })),
+    },
+    says: Object.fromEntries([...site.units.map((u) => [u.id, u.say]), ...site.channels.map((c) => [c.id, c.say])]) as Record<string, string>,
+    clipperTests: site.snapshot.clipperTests,
+    snapshotDate: site.snapshot.date,
   };
 }
 

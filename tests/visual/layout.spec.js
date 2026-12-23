@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 
 // DESIGN.md page rules: no sideways scroll at 320, 360, 390 or 1440px; on a 390x844 phone both channels'
 // Watch links sit inside the first ~700px; body text never below 16px on phones (micro labels, the legend,
-// the résumé's contact line and footer notes are labels, not body text).
-const PATHS = ['/', '/systems/', '/receipts/', '/resume/', '/404.html'];
+// the résumé's contact line, /telemetry's micro labels and notes, and footer notes are labels, not body text).
+const PATHS = ['/', '/systems/', '/receipts/', '/telemetry/', '/telemetry/?view=timeline', '/resume/', '/404.html'];
 const WIDTHS = [320, 360, 390, 1440];
 
 for (const path of PATHS) {
@@ -39,7 +39,7 @@ test('body text is at least 16px on a 390px phone', async ({ page }) => {
   for (const path of PATHS) {
     await page.goto(path);
     const sizes = await page.evaluate(() =>
-      [document.body, ...document.querySelectorAll('.say, .pitch, main p:not(.handle):not(.stamp):not(.date):not(.contact), main li:not(.legend li)')]
+      [document.body, ...document.querySelectorAll('.say, .pitch, main p:not(.handle):not(.stamp):not(.date):not(.contact):not(.micro):not(.note), main li:not(.legend li):not(.tl-legend li):not(.micro)')]
         .filter((el) => el === document.body || (el.offsetParent !== null && !el.closest('footer')))
         .map((el) => [parseFloat(getComputedStyle(el).fontSize), el.outerHTML.slice(0, 60)]),
     );
