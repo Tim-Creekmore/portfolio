@@ -85,7 +85,7 @@ on the graph. On phone the graph is a fixed window across the top 34svh and text
 
 ## Signature element
 
-**The living system graph.** A canvas behind the page draws Tim's real system (33 publishable nodes: channels,
+**The living system graph.** A canvas behind the page draws Tim's real system (35 publishable nodes: channels,
 machines, hosts, tools, sources, parts; edges typed auto / hand / watch / host / uses / planned) in slow 3D drift
 on true black.
 
@@ -170,6 +170,45 @@ Two voices that never mix (see `.research/round2/r2-3-voice-and-copy.md`):
 - Calls that never went out in a YouTube video carry a micro "Not on YouTube" mark and count the same.
 - Call kinds in plain words: Start, Sit, Pick up (add), Stash, Fake breakout, Pass, each with a one-line "hit if"
   rule in the record. Data comes only from `src/data/receipts.json` (`npm run sync:receipts`, an allowlist).
+
+### /telemetry (decided 2026-12-23)
+
+- /telemetry is the one sub-page that may carry a living graph. It never shows the homepage sky, and it keeps
+  every homepage truth rule. It is one system in **two views**: **Wiring** (lanes input → machine → output →
+  platform, host rails, a pin matrix for parts, an inspector) and **Timeline** (one row per counted series,
+  36 days left to right).
+- **The two-tab pattern.** The views are tabs: label type (Jura 500 0.75rem uppercase, numbered 01 / 02 like
+  section labels), ink-faint with a `line` underline; the selected tab is pearl with a 1px champagne underline.
+  Wiring is the default. Each view has its own link (`?view=timeline`, `#timeline`). Without JS there are no
+  tabs: both views are on the page, stacked, Wiring first, and the tab links jump to them.
+- **One rail, one selection.** A single time rail (sticks to the bottom of the window) and a single selected
+  unit serve both views. A day picked in either view is the day in the other; a unit picked in Wiring lights
+  its rows in Timeline and back. Switching tabs keeps both. The rail needs JS, so it only shows with it.
+- Calm at rest: nothing moves except status rings and the pulses of the day under the playhead. The default
+  playhead is the newest day in the feed.
+- Pulses are the real events of the playhead's day, at most 6 a wire, same speeds as the homepage, and only
+  from a live feed that isn't stale (a fallback build has none, as on the homepage).
+- Charts are small multiples on one shared 36-day axis: 2px pearl bars on a hairline, no fills, no cards, no
+  colour. Solid = ok or hit, hollow = failed or miss, dotted = open. Champagne stays a 1px line: the playhead,
+  the selected wire, the selected ring, the selected tab's underline.
+- A number on a wire is a real count up to the playhead, in Saira, with its unit in micro type. A series that
+  has no data for a day draws nothing there (never a zero): before the feed window opens, and after the last
+  `npm run sync:git` for commits ("Commits counted through <date>").
+- **Dot size may carry a count, in Timeline only**: radius grows with the square root of the day's count, with
+  a size key ("Dot size = count") beside the legend. Everywhere else a dot is one size.
+- **Failures stay**, like the misses on /receipts: a failed job is a hollow pearl ring (around that day's dot
+  in Timeline, a hollow bar in the inspector), and the text says FAILED with the date. No red.
+- A tool that works on one wire (Takes on the voice wire, the Uploader on the video wire) is drawn on that
+  wire, like an inline part on a harness.
+- Time: a native range plus Back / Next / Replay buttons. Replay is offered, never forced. Reduced motion:
+  Replay becomes "Step through" and jumps between the dated steps.
+- Phone: no pinch, no pan, no sideways scroll. Wiring is the rack: the list is the graph, wires are arcs in the
+  left gutter, tap a row to open it. Timeline turns sideways: days run down (newest first), series are
+  columns, and scrolling is the scrubber. Rows are at least 52px, buttons 44px.
+- Screen readers and no-JS readers get the same numbers as text: the rack's rows and panels, the parts tables,
+  and "Numbers as a table" under the timeline.
+- Dates are UTC calendar dates. Never times of day, commit subjects, authors or file names.
+- Live and stale follow "Live feed" below: the same feed line, the same "No signal".
 
 ## Not covered yet
 

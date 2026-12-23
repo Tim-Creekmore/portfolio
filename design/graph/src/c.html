@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Score — Tim Creekmore (mockup C)</title>
+<style>
+/*@css*/
+main { padding: 3rem var(--gutter) 11rem; }
+header { margin-bottom: 2.2rem; }
+header .pitch { max-width: 40em; }
+header .back { margin-bottom: 1.6rem; }
+#score { position: relative; }
+#score svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+#score text { font-family: var(--fd); }
+.gn { font-size: 13px; font-weight: 500; fill: var(--ink); letter-spacing: .02em; }
+.gs, .ax, .dl { font-size: 10px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; fill: var(--ink-faint); }
+.ax, .dl { letter-spacing: .08em; font-weight: 400; font-size: 11px; } .dl.wk { fill: var(--ink); }
+.rn { font-size: 13px; font-weight: 400; fill: var(--ink-muted); letter-spacing: .02em; }
+.rt { font-size: 15px; font-weight: 400; fill: var(--ink); }
+.grid { stroke: var(--line); } .grid.soft { stroke: rgba(236,233,226,.06); }
+.ln { stroke: var(--ink); stroke-opacity: .3; stroke-width: 1; fill: none; }
+.ln.hand { stroke-dasharray: 6 5; } .ln.watch { stroke-dasharray: .1 5; stroke-linecap: round; stroke-width: 1.4; stroke-opacity: .42; }
+.ev { transition: opacity .35s ease; } .ev .d { fill: var(--ink); } .ev .hol { fill: #000; stroke: var(--ink); stroke-width: 1; }
+.ev .sr { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; } .ev.sel .sr { opacity: 1; }
+.ev .pg { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ev.sel .pg { animation: ping 3.6s ease-out infinite; }
+@keyframes ping { 0% { transform: scale(1); opacity: .5; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
+.ev.late { opacity: .16; }
+.ph, .tr { stroke: var(--accent); stroke-width: 1; fill: none; } .ph { stroke-opacity: .55; }
+.bt { fill: none; stroke: var(--ink-faint); }
+.end { fill: none; stroke: var(--ink); stroke-opacity: .55; }
+.keys { margin-top: 2.6rem; display: flex; flex-wrap: wrap; gap: 1rem 3.4rem; align-items: center; }
+.keys .legend { display: flex; flex-wrap: wrap; gap: .8rem 2.6rem; }
+.keys svg { display: block; overflow: visible; } .keys .sz { display: flex; align-items: center; gap: 1em; }
+.keys .sz text { font: 500 10px var(--fd); letter-spacing: .14em; fill: var(--ink-faint); }
+.cap { margin-top: 3rem; }
+/* the day bar: what happened on the day under the playhead */
+.rail { grid-template-columns: 1fr auto; align-items: center; padding-top: .9rem; padding-bottom: 1rem; }
+.rail .read { grid-column: 1; display: block; margin: 0; } .rail .beat { display: block; margin-top: .2rem; min-height: 2.8rem; white-space: normal; } .rail .beat b { color: var(--ink); font-weight: 400; font-family: var(--fd); }
+.rail .beat i { font-style: normal; color: var(--ink); }
+#hdr { display: none; }
+@media (max-width: 860px) {
+  main { padding: 2.4rem var(--gutter) 13rem; } header { margin-bottom: 1.6rem; } header .back { margin-bottom: 1rem; }
+  #hdr { display: block; position: sticky; top: 0; z-index: 3; background: #000; border-bottom: 1px solid var(--line); margin: 0 calc(var(--gutter) * -1); padding: .6rem var(--gutter) .5rem; }
+  #hdr svg { display: block; width: 100%; overflow: visible; }
+  #hdr text { font: 400 11px var(--fd); letter-spacing: .04em; fill: var(--ink-muted); } #hdr text.on { fill: var(--ink); }
+  .rail { grid-template-columns: 1fr; } .rail .ctl { justify-content: space-between; } .rail .beat { min-height: 4.6rem; font-size: .875rem; line-height: 1.3; }
+  .keys { gap: 1rem 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ev { transition: none; } .ev.sel .pg { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="/">Tim Creekmore</a>
+    <h1>The Score</h1>
+    <p class="pitch">Every wire in the system, unrolled into 36 days. Each dot really happened.</p>
+  </header>
+  <div id="hdr" aria-hidden="true"></div>
+  <div id="score"></div>
+  <div class="keys">
+    <ul class="legend" aria-label="How to read the score">
+      <li><i></i>runs on its own</li><li><i class="hand"></i>by hand</li><li><i class="watch"></i>on a timer</li><li><i class="hol"></i>a job failed</li>
+    </ul>
+    <div class="sz micro" id="sz"></div>
+  </div>
+  <details class="tbl"><summary class="back">Numbers as a table</summary><table class="nums" id="nums"></table></details>
+  <p class="cap"><b>C · The Score.</b> Signature move: time is the layout. The wiring diagram is unrolled like sheet music, the playhead follows your pointer, and one day’s path lights top to bottom. On a phone the page turns sideways: scrolling is the scrubber.</p>
+</main>
+<div class="rail" id="rail"><div class="read"><span class="date"></span><span class="beat"></span></div><div class="ctl"><button class="play" type="button">Replay</button><button class="prev" type="button">Back</button><button class="next" type="button">Next</button></div></div>
+<script>
+/*@data*/
+/*@lib*/
+// ---------- C · The Score
+const okJobs = Array.from({ length: N }, (_, i) => (i < FS ? null : JOBS.filter((j) => j.days[i - FS] === 'ok').length));
+const failJobs = Array.from({ length: N }, (_, i) => (i < FS ? 0 : JOBS.filter((j) => j.days[i - FS] === 'fail').length));
+const GROUPS = [
+  { name: 'Stream Clipper', st: 'clipper', rows: [
+    { vals: SER['twitch>clipper'].vals, name: 'VODs mined', sh: 'VODs mined', line: 'auto' },
+    { vals: GIT.clipper, name: 'Commits', sh: 'Clipper commits', line: 'hand' },
+    { vals: okJobs, fail: failJobs, name: 'Jobs run', sh: 'Clipper jobs', line: 'watch' },
+    { vals: SER['clipper>shorts'].vals, name: 'Clips made Gold', sh: 'Clips made Gold', line: 'auto' },
+    { vals: SER['shorts>youtube'].vals, name: 'Shorts went public', sh: 'Shorts went public', line: 'auto' }] },
+  { name: 'The Waiver Lab', st: 'waiver', rows: [
+    { vals: GIT.pipeline, name: 'Commits', sh: 'Pipeline commits', line: 'hand' },
+    { vals: SER['pipeline>receipts'].vals, name: 'Calls logged', sh: 'Calls logged', line: 'auto' },
+    { vals: SER['pipeline>waiver'].vals, name: 'Videos published', sh: 'Videos published', line: 'auto' }] },
+  { name: 'Homelab', st: 'homelab', rows: [
+    { vals: GIT.homelab, name: 'Commits', sh: 'Homelab commits', line: 'hand' },
+    { vals: SER['dash>waiver'].vals, name: 'Stats pulls', sh: 'Stats pulls', line: 'watch' },
+    { vals: SER['dash>clipper'].vals, name: 'Shorts stats refreshes', sh: 'Stats refreshes', line: 'watch' },
+    { vals: SER['backups>phluu'].vals, name: 'Desktop backups ok', sh: 'Backups ok', line: 'watch' }] },
+  { name: 'This site', note: 'Since ' + D.git.site.first, rows: [{ vals: GIT.site, name: 'Commits', sh: 'Site commits', line: 'hand' }] },
+  { name: 'phluu.', st: 'phluu', rows: [{ vals: Array(N).fill(0), name: 'Episodes', sh: 'phluu. episodes', line: 'hand' }] },
+];
+const ROWS = GROUPS.flatMap((g, gi) => g.rows.map((r, k) => ({ ...r, g: gi, firstOfG: k === 0 })));
+const vmax = 39;
+let day = TODAY, upto = TODAY, raf = 0, phone = null, geo = null;
+const rad = (v, ph) => (ph ? 1 + 1.32 * Math.sqrt(v) : 1.2 + 1.55 * Math.sqrt(v));
+const startOf = (r) => Math.max(0, r.vals.findIndex((v) => v != null));
+const isWeek = (i) => new Date(T0 + i * 864e5).getUTCDay() === 1;
+
+function mark(cx, cy, r, i, ph) {
+  const v = r.vals[i] || 0, f = r.fail ? r.fail[i] : 0; if (!v && !f) return '';
+  const rr = v ? rad(v, ph) : 0, fr = f ? rad(v + f, ph) + (v ? 1.5 : 0) : 0, big = Math.max(rr, fr);
+  return `<g class="ev" data-i="${i}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})">${f ? `<circle class="hol" r="${fr.toFixed(1)}"/>` : ''}${v ? `<circle class="d" r="${rr.toFixed(1)}"/>` : ''}<circle class="sr" r="${(big + 3).toFixed(1)}"/><circle class="pg" r="${(big + 3).toFixed(1)}"/></g>`;
+}
+function draw() {
+  phone = PHONE(); const box = $('#score'), w = box.clientWidth; let s = '';
+  if (!phone) {
+    const GX = 0, NX = 196, X0 = 372, X1 = w - 64, dw = (X1 - X0) / N, RH = 30, GAP = 14, top = 40;
+    let y = top + RH / 2; const ys = [];
+    ROWS.forEach((r, j) => { if (r.firstOfG && j) y += GAP; ys.push(y); y += RH; });
+    const h = y - RH / 2 + 8, X = (i) => X0 + (i + 0.5) * dw;
+    for (let i = 0; i < N; i++) if (isWeek(i) || i === 0 || i === TODAY) s += `<line class="grid${i === 0 || i === TODAY ? '' : ' soft'}" x1="${X(i)}" x2="${X(i)}" y1="${top - 6}" y2="${h}"/><text class="ax" x="${X(i)}" y="12" text-anchor="${i === TODAY ? 'end' : i === 0 ? 'start' : 'middle'}" dx="${i === TODAY ? 6 : i === 0 ? -6 : 0}">${i > 3 && i < TODAY - 3 || i === 0 || i === TODAY ? iso(i).slice(i === 0 || i === TODAY ? 0 : 5) : ''}</text>`;
+    BEATS.forEach((b) => (s += `<circle class="bt" cx="${X(b[0])}" cy="26" r="2.5"/>`));
+    GROUPS.forEach((g, gi) => { const j = ROWS.findIndex((r) => r.g === gi), st = g.st && statusOf(g.st); s += `<text class="gn" x="${GX}" y="${ys[j] + 4}">${g.name}</text><text class="gs" x="${GX}" y="${ys[j] + 19}">${st ? st.word : g.note}</text>`; });
+    ROWS.forEach((r, j) => {
+      const yy = ys[j], a = startOf(r);
+      s += `<text class="rn" x="${NX}" y="${yy + 4}">${r.name}</text><line class="ln ${r.line}" x1="${X(a) - (a ? 0 : dw / 2)}" x2="${X1 + 14}" y1="${yy}" y2="${yy}"/><circle class="end" cx="${X1 + 18}" cy="${yy}" r="3.5"/><text class="rt" x="${w}" y="${yy + 5}" text-anchor="end" data-tot="${j}"></text>`;
+    });
+    s += '<g id="trace"></g><line class="ph" id="ph" y1="20" y2="' + h + '"/>';
+    ROWS.forEach((r, j) => { for (let i = 0; i < N; i++) s += mark(X(i), ys[j], r, i, false); });
+    geo = { X, ys, X0, dw, h };
+    box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="Every counted wire, one row each, 36 days left to right. The same numbers are in the table below.">${s}</svg>`;
+    $('#hdr').innerHTML = '';
+  } else {
+    const DX = 46, cw = (w - DX) / ROWS.length, DH = 30, top = 8, xs = ROWS.map((r, j) => DX + (j + 0.5) * cw + (r.g - 2) * 1.2), Y = (i) => top + (TODAY - i + 0.5) * DH, h = top + N * DH + 6;
+    for (let i = 0; i < N; i++) s += `<text class="dl${isWeek(i) || i === TODAY ? ' wk' : ''}" x="0" y="${Y(i) + 4}">${iso(i).slice(5)}</text>` + (isWeek(i) ? `<line class="grid soft" x1="${DX - 4}" x2="${w}" y1="${Y(i) + DH / 2}" y2="${Y(i) + DH / 2}"/>` : '');
+    ROWS.forEach((r, j) => { const a = startOf(r); s += `<line class="ln ${r.line}" x1="${xs[j]}" x2="${xs[j]}" y1="${top - 6}" y2="${Y(a) + (a ? 0 : DH / 2)}"/>`; });
+    s += '<g id="trace"></g><line class="ph" id="ph" x1="' + (DX - 6) + '" x2="' + w + '"/>';
+    ROWS.forEach((r, j) => { for (let i = 0; i < N; i++) s += mark(xs[j], Y(i), r, i, true); });
+    geo = { xs, Y, DH, top, h };
+    box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="Every counted wire, one column each, 36 days, newest at the top. The same numbers are in the table below.">${s}</svg>`;
+    $('#hdr').innerHTML = `<svg viewBox="0 0 ${w} 118" height="118">${ROWS.map((r, j) => `<text data-c="${j}" transform="translate(${xs[j] + 4},116) rotate(-90)">${r.sh}</text>`).join('')}</svg>`;
+  }
+  set(day, true);
+}
+function set(i, quiet) {
+  day = Math.max(0, Math.min(TODAY, Math.round(i)));
+  $$('#score .ev').forEach((g) => { const k = +g.dataset.i; g.classList.toggle('sel', k === day); g.classList.toggle('late', k > upto); });
+  const ph = $('#ph'); let tr = '';
+  const has = (r) => (r.vals[day] || 0) + (r.fail ? r.fail[day] : 0) > 0;
+  if (!phone) { const x = geo.X(day); ph.setAttribute('x1', x); ph.setAttribute('x2', x);
+    GROUPS.forEach((g, gi) => { const js = ROWS.map((r, j) => (r.g === gi && has(r) ? j : -1)).filter((j) => j >= 0); if (js.length > 1) tr += `<line class="tr" x1="${x}" x2="${x}" y1="${geo.ys[js[0]]}" y2="${geo.ys[js[js.length - 1]]}"/>`; });
+    $$('#score [data-tot]').forEach((t) => (t.textContent = tot(ROWS[+t.dataset.tot].vals, upto)));
+  } else { const y = geo.Y(day); ph.setAttribute('y1', y); ph.setAttribute('y2', y);
+    GROUPS.forEach((g, gi) => { const js = ROWS.map((r, j) => (r.g === gi && has(r) ? j : -1)).filter((j) => j >= 0); if (js.length > 1) tr += `<line class="tr" x1="${geo.xs[js[0]]}" x2="${geo.xs[js[js.length - 1]]}" y1="${y}" y2="${y}"/>`; });
+    $$('#hdr text').forEach((t) => t.classList.toggle('on', has(ROWS[+t.dataset.c])));
+  }
+  $('#trace').innerHTML = tr;
+  $('#rail .date').innerHTML = `${iso(day)} <span class="micro">· day ${day + 1} of ${N}</span>`;
+  $('#rail .beat').innerHTML = (beatAt(day) ? `<i>${beatAt(day)}</i> ` : '') + daySentence(day);
+}
+const stop = () => { cancelAnimationFrame(raf); raf = 0; upto = TODAY; $('#rail .play').textContent = RM ? 'Step through' : 'Replay'; };
+function toDay(i) { if (phone) { const r = $('#score').getBoundingClientRect(); scrollTo({ top: scrollY + r.top + geo.Y(i) - innerHeight * 0.42, behavior: RM ? 'auto' : 'smooth' }); } set(i); }
+$('#rail .prev').onclick = () => { stop(); const b = [...BEATS].reverse().find((b) => b[0] < day); toDay(b ? b[0] : 0); };
+$('#rail .next').onclick = () => { stop(); const b = BEATS.find((b) => b[0] > day); toDay(b ? b[0] : TODAY); };
+$('#rail .play').onclick = () => {
+  if (raf) { stop(); return set(day); }
+  if (RM || phone) { const b = BEATS.find((b) => b[0] > day); return toDay(b ? b[0] : BEATS[0][0]); }
+  const t0 = performance.now(); $('#rail .play').textContent = 'Pause';
+  const tick = (t) => { const u = Math.min(1, (t - t0) / 13000); upto = Math.round(u * TODAY); set(upto); if (u < 1) raf = requestAnimationFrame(tick); else stop(); };
+  raf = requestAnimationFrame(tick);
+};
+$('#rail .play').textContent = RM ? 'Step through' : 'Replay';
+// desktop: the playhead follows the pointer. phone: the day under the reading line (42% down) is the playhead.
+$('#score').addEventListener('pointermove', (e) => { if (phone || e.pointerType === 'touch') return; if (raf) stop(); const r = $('#score').getBoundingClientRect(); set(Math.floor((e.clientX - r.left - geo.X0) / geo.dw)); });
+$('#score').addEventListener('click', (e) => { if (!phone) return; const r = $('#score').getBoundingClientRect(); toDay(TODAY - Math.floor((e.clientY - r.top - geo.top) / geo.DH)); });
+addEventListener('scroll', () => { if (!phone) return; const r = $('#score').getBoundingClientRect(), y = innerHeight * 0.42 - r.top; if (y < -40 || y > geo.h + 40) return; const i = TODAY - Math.floor((y - geo.top) / geo.DH); if (Math.max(0, Math.min(TODAY, i)) !== day) set(i); }, { passive: true });
+document.addEventListener('keydown', (e) => { if (e.target.closest('button,summary,a')) return; if (e.key === 'ArrowLeft') { stop(); set(day - 1); } if (e.key === 'ArrowRight') { stop(); set(day + 1); } });
+document.addEventListener('visibilitychange', () => document.hidden && raf && stop());
+let lw = 0; addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; draw(); } });
+// keys: dot size, and the table view
+$('#sz').innerHTML = `<span>Dot size = count</span><svg width="92" height="24">${[1, 10, 39].map((v, k) => `<circle cx="${[6, 30, 66][k]}" cy="12" r="${rad(v)}" fill="#ece9e2"/><text x="${[6, 30, 66][k] + rad(v) + 4}" y="15">${v}</text>`).join('')}</svg>`;
+$('#nums').innerHTML = `<thead><tr><th>Wire</th><th>Total</th><th>Busiest day</th></tr></thead><tbody>` + ROWS.map((r) => { const m = Math.max(...r.vals.map((v) => v || 0)); return `<tr><td>${GROUPS[r.g].name} · ${r.name}</td><td>${tot(r.vals)}</td><td>${m ? iso(r.vals.indexOf(m)) + ' · ' + m : ''}</td></tr>`; }).join('') + '</tbody>';
+lw = innerWidth; draw();
+</script>
+</body>
+</html>

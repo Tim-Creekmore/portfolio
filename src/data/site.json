@@ -103,6 +103,25 @@
       ]
     },
     {
+      "id": "takes",
+      "group": "Tools",
+      "name": "Takes",
+      "say": "It cuts the retakes out of my voice take before the pipeline builds the video.",
+      "specs": [
+        ["Input", "my voice take"],
+        ["Used by", "Waiver Lab pipeline"]
+      ]
+    },
+    {
+      "id": "uploader",
+      "group": "Tools",
+      "name": "Uploader",
+      "say": "It schedules and posts the finished videos.",
+      "specs": [
+        ["Used by", "Waiver Lab pipeline"]
+      ]
+    },
+    {
       "id": "receipts",
       "group": "Records",
       "name": "Receipts ledger",
