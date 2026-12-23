@@ -174,3 +174,36 @@ Two voices that never mix (see `.research/round2/r2-3-voice-and-copy.md`):
 ## Not covered yet
 
 (nothing open)
+
+## Live feed (phase 2, decided 2026-12-23)
+
+The home server pushes real data every 3 hours (`src/data/live/`, contract in `tools/site-export/README.md`).
+These rules add to "Signature element", "Colour" (status) and "Motion"; nothing above changes.
+
+- **Pulses are real events.** Each wire with counts in `edges.json` replays the last 7 days: one pulse per
+  event, at most 6 a day per wire (a busier day draws 6). One loop is the drift cycle, 70 s; each day gets
+  10 s, oldest first, so the newest day (the last 24 h) plays last and brighter (older days at 55%). A
+  visitor joins 4 days in, so the newest day arrives within ~30 s. Pulses travel 3.2 s on solid wires and
+  5.5 s on timer wires (back toward the homelab), and run 0.55× slower on phones like everything else. A wire
+  with no counts, or only zeros in the last 7 days, gets **no pulses**: today that includes the
+  workstation's wires (the server can't see them) and, when it's quiet, the Shorts wire. Never faked.
+- **Fallback builds have no pulses.** A build from `src/data/fallback/` (no feed, or `SITE_DATA=fallback`)
+  keeps its dated statuses but draws no pulses: a snapshot can't vouch that a wire runs now.
+- **Status rings, champagne only, no red or green:**
+  - ok = the closed ring + the slow ping (as "live" above).
+  - building = the open ring that turns slowly (unchanged).
+  - **failed** = the closed ring with one small gap at the top (about 0.4 rad either side), standing still,
+    no ping. The kind line and the page text say "FAILED" and the date: "Machine · failed 2026-12-22",
+    "Failed 2026-12-22". In text the dot is a hairline ring with the same gap; the legend adds "broken ring:
+    failed".
+  - idle = the closed ring, no ping ("Idle · last ok <date>").
+  - **no signal** (stale): when the feed's `as_of` is more than `stale_after_h` (12) hours behind the
+    visitor's clock, every status ring dims to a hollow pearl hairline (about 30%), no ping, no spin, and all
+    pulses stop. Nodes the feed covers say "no signal" in the sky and "No signal" in the page text.
+- **The feed line**, under the legend in "02 The machines", micro-label style: "Live · as of 2026-12-23
+  18:00 UTC" (the feed's 3-hour slot, never the build's clock), "No signal · last 2026-12-23 18:00 UTC" when
+  stale, "Snapshot 2026-12-23 · not live" from the fallback. The stale check is a few lines of inline JS
+  that re-checks every 10 minutes; without JS the line keeps its build-time words.
+- **Status words in the page** (homepage units, /systems): dated, so they stay true on a snapshot: "Last ok
+  2026-12-23", "Up 5 days · 2026-12-23", "Failed 2026-12-22", "Idle · last ok 2026-12-20".
+- Reduced motion: no pulses (as before); rings and words follow the same states, drawn still.

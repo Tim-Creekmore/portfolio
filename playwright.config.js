@@ -1,11 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Build first (`npm run build`), then `npm run visual`. The suite serves dist/ itself on port 3000
+// Build first with the committed fallback feed (`npm run build:test`, i.e. SITE_DATA=fallback), then
+// `npm run visual`; global-setup.js refuses a build of the live feed. The suite serves dist/ itself on port 3000
 // (or reuses a server already there); set BASE_URL to test something else.
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 
 export default defineConfig({
   testDir: './tests/visual',
+  globalSetup: './tests/visual/global-setup.js',
   snapshotDir: './tests/visual/__snapshots__',
   // One baseline per page per viewport, shared by every spec that takes it: the no-JS test compares
   // against the same home baseline as the JS-on test, which proves JS adds nothing needed to read it.

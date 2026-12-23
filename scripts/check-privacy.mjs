@@ -10,7 +10,7 @@
 //     Tim's machine, or the PRIVACY_TERMS environment variable (newline or comma separated) in CI.
 //     A match prints the term's number, never the term.
 //
-// Run after `astro build` (npm run build does this).
+// Run after `astro build` (npm run build does this), or with --data-only before it.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative } from 'node:path';
@@ -61,13 +61,15 @@ function visibleText(html) {
     .replace(/<[^>]+>/g, ' ');
 }
 
+// --data-only: just src/data/ (CI runs this first on every push, before the build, so a bad feed push fails fast)
+const dataOnly = process.argv.includes('--data-only');
 const dist = join(root, 'dist');
-if (!existsSync(dist)) {
+if (!dataOnly && !existsSync(dist)) {
   console.error('No dist/ directory. Run "npx astro build" first.');
   process.exit(1);
 }
 const files = [
-  ...walk(dist, (n) => TEXT.has(extname(n).toLowerCase())),
+  ...(dataOnly ? [] : walk(dist, (n) => TEXT.has(extname(n).toLowerCase()))),
   ...walk(join(root, 'src', 'data'), (n) => n.endsWith('.json')),
 ];
 const terms = loadTerms();

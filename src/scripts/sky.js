@@ -22,9 +22,31 @@ const HUBS = DATA.hubs;
 const FOCUS = DATA.focus;
 const BASE_R = { ch: 5.2, sys: 4.6, host: 4.6, op: 4.2, rec: 3.6, out: 3.2, ext: 3.6, tool: 3, src: 2.8, part: 2, plan: 2.4 };
 const FLAT_R = { ch: 6, sys: 6, host: 6, op: 5, out: 4.5, tool: 2.6 };
-// status rings: closed = live, open = building, dashed = off season
+// status rings: closed = live, open = building, dashed = off season; from the live feed (DESIGN.md "Live
+// feed"): broken (one small gap, still, no ping) = failed, closed without a ping = idle
 const STATUS = DATA.status;
-const STATUS_WORD = { live: 'live', build: 'building', off: 'off season' };
+const STATUS_WORD = { live: 'live', build: 'building', off: 'off season', fail: 'failed', idle: 'idle' };
+const LIVE = DATA.live || { note: {}, pulses: {} };
+// The stale check (FeedLine.astro) marks <html> when the feed is older than stale_after_h: no pulses, and
+// every ring dims to hollow until the next feed arrives.
+const feedStale = () => document.documentElement.classList.contains('feed-stale');
+
+/* ---------- pulses: the last 7 days of real events, replayed (DESIGN.md "Live feed") ----------
+   One loop = the drift cycle, 70 s; each day gets 10 s, oldest first, so the newest day (the last 24 h,
+   brighter) plays in the loop's last 10 s. A visitor starts 4 days in, so the newest day arrives within
+   ~30 s. One pulse per event, at most 6 a day per wire (a day with more draws 6). Wires the feed has no
+   counts for, or only zeros, get none. */
+const LOOP = 70, DAY = LOOP / 7, PER_DAY = 6, START = 4 * DAY;
+const SCHED = {};
+for (const k in LIVE.pulses) {
+  const c = LIVE.pulses[k], list = [];
+  const off = ((k.length * 7919) % 97) / 97;   // a fixed nudge per wire, so wires don't fire in step
+  c.forEach((n, d) => {
+    const m = Math.min(n, PER_DAY);
+    for (let i = 0; i < m; i++) list.push({ t: (d + (i + .3 + .4 * off) / m) * DAY, b: d === c.length - 1 ? 1 : .55 });
+  });
+  if (list.length) SCHED[k] = list;
+}
 // The Waiver Lab's graded calls in the order they were made. 1 = right, 0 = missed. No names.
 const CALLS = DATA.calls;
 // labels on the flat wiring diagram; phones get the short form
@@ -259,6 +281,7 @@ function frame(time, dt) {
 
   // edges
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const stale = feedStale();
   for (const e of edges) {
     const de = m > 0 ? e.de : null, fade = e.de ? 1 : 1 - m;
     if (fade < .01) continue;
@@ -298,14 +321,19 @@ function frame(time, dt) {
     ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
     ctx.setLineDash([]);
     if (de && de.dot && m > .3) { ctx.fillStyle = pearl(.9 * clamp01((m - .3) / .7)); ctx.beginPath(); ctx.arc(P0[0], P0[1], 2.2, 0, 6.2832); ctx.fill(); }
-    // pulses: only on things that run on their own. Timer jobs (dotted) tick slower, and travel back to the homelab's tools.
-    const timer = e.s === 'watch';
-    if (!still && (e.s === 'auto' || timer) && ok && e.a.vis && e.b.vis) {
-      const t = (time * (timer ? .03 : .07) * slow + e.ph) % 1;
-      const q = along(pts, timer ? 1 - t : t);
-      const a = (.25 * bg + .75 * hl) * dk * Math.sin(t * Math.PI) * fade * (timer ? .75 : 1);
-      ctx.fillStyle = pearl(a * .9); ctx.beginPath(); ctx.arc(q[0], q[1], 1.3 + hl * .6, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = pearl(a * .10); ctx.beginPath(); ctx.arc(q[0], q[1], 4.5, 0, 6.2832); ctx.fill();
+    // pulses: only real events from the live feed, on wires that run on their own. Timer jobs (dotted) travel
+    // slower, back toward the homelab's tools.
+    const timer = e.s === 'watch', sched = SCHED[e.key];
+    if (!still && sched && !stale && (e.s === 'auto' || timer) && ok && e.a.vis && e.b.vis) {
+      const dur = (timer ? 5.5 : 3.2) / slow, now = (time + START) % LOOP;
+      for (const p of sched) {
+        let age = now - p.t; if (age < 0) age += LOOP;
+        if (age >= dur) continue;
+        const t = age / dur, q = along(pts, timer ? 1 - t : t);
+        const a = (.25 * bg + .75 * hl) * dk * Math.sin(t * Math.PI) * fade * (timer ? .75 : 1) * p.b;
+        ctx.fillStyle = pearl(a * .9); ctx.beginPath(); ctx.arc(q[0], q[1], 1.3 + hl * .6, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = pearl(a * .10); ctx.beginPath(); ctx.arc(q[0], q[1], 4.5, 0, 6.2832); ctx.fill();
+      }
     }
   }
 
@@ -365,7 +393,15 @@ function frame(time, dt) {
     // status ring, only on the things Tim runs: closed = live, open = building, dashed = off season
     if (n.hl > .3 && n.st) {
       const a = (n.hl - .3) / .7 * dk * n.fade, rot = cam.yaw * 2.2 + n.ph + time * .05;
-      if (n.st === 'live') {
+      if (stale) {
+        // no signal: every ring dims to a hollow pearl hairline, no ping, no spin
+        ctx.strokeStyle = pearl(.32 * a); ctx.lineWidth = .9; ctx.beginPath(); ctx.arc(n.px, n.py, r + 5, 0, 6.2832); ctx.stroke();
+      } else if (n.st === 'fail') {
+        // failed: the closed ring with one small gap at the top, standing still, no ping
+        ring(n.px, n.py, r + 5, -1.5708, a, 1.5, -1.5708 + .5, -1.5708 + 6.2832 - .5);
+      } else if (n.st === 'idle') {
+        ring(n.px, n.py, r + 5, rot, a, 1.5);
+      } else if (n.st === 'live') {
         ring(n.px, n.py, r + 5, rot, a, 1.5);
         if (n.t === 'host') ring(n.px, n.py, r + 10, -rot, a * .5, .8);
         if (!still) { const u = (time * .22 + n.ph) % 1; ctx.strokeStyle = pearl(.22 * a * (1 - u) * (1 - u)); ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(n.px, n.py, r + 5 + u * 13, 0, 6.2832); ctx.stroke(); }
@@ -382,7 +418,7 @@ function frame(time, dt) {
 
   // labels: only for the cluster in focus
   ctx.globalCompositeOperation = 'source-over';
-  const kindOf = n => (n.kind + (n.st ? ' · ' + STATUS_WORD[n.st] : '')).toUpperCase();
+  const kindOf = n => (n.kind + (!n.st ? '' : stale && LIVE.status && LIVE.status[n.id] ? ' · no signal' : ' · ' + (LIVE.note[n.id] || STATUS_WORD[n.st]))).toUpperCase();
   let cxm = 0, cym = 0, cn = 0;
   for (const n of order) if (n.la1 > .05) { cxm += n.px; cym += n.py; cn++; }
   if (cn) { cxm /= cn; cym /= cn; }
@@ -491,6 +527,7 @@ addEventListener('scroll', () => { lastMove = performance.now(); readScroll(); i
 let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const p = phone; resize(); if (p !== phoneMQ.matches) { build(); layout(); } readScroll(); if (reduceMQ.matches) frame(0, 1); }, 120); });
 reduceMQ.addEventListener('change', start);
+addEventListener('feedstale', () => { if (reduceMQ.matches) frame(0, 1); });
 // pause when the tab is hidden; carry on from the same moment when it comes back
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {

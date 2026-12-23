@@ -1,0 +1,33 @@
+---
+// The feed line: says whether the page is live, and since when. "Live · as of 2026-12-23 18:00 UTC" from the
+// server's feed, or "Snapshot 2026-12-23 · not live" from the committed fallback. The build never reads its
+// own clock for this: the date is the feed's 3-hour slot (DESIGN.md "Live feed").
+//
+// The stale check runs in the visitor's browser (a few lines, inline, so it runs before the sky starts): if
+// the feed is older than stale_after_h, the line says "No signal · last <slot>", every status word says
+// "No signal", and <html> gets .feed-stale, which stops the sky's pulses and dims its rings to hollow.
+// It checks again every 10 minutes for a page left open. Without JS the line keeps its build-time words.
+// The script is always there but does nothing unless the line is live (a fallback build is already dated).
+import { feedLine } from '../lib/live';
+const f = feedLine();
+---
+<p class="handle feed" data-feed={f.source} data-as-of={f.asOf} data-stale-h={f.staleAfterH} data-stale-text={f.staleText}>{f.text}</p>
+<script is:inline>
+  (function () {
+    var el = document.querySelector('.feed[data-feed="live"]');
+    if (!el) return;
+    var until = Date.parse(el.dataset.asOf) + Number(el.dataset.staleH) * 3600e3;
+    function check() {
+      if (Date.now() <= until || document.documentElement.classList.contains('feed-stale')) return;
+      el.textContent = el.dataset.staleText;
+      document.documentElement.classList.add('feed-stale');
+      dispatchEvent(new Event('feedstale'));
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', words); else words();
+    }
+    function words() {
+      document.querySelectorAll('[data-feed-word]').forEach(function (w) { w.textContent = 'No signal'; });
+    }
+    check();
+    setInterval(check, 600e3);
+  })();
+</script>
