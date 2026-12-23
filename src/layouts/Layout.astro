@@ -1,0 +1,26 @@
+---
+import Head from '../components/Head.astro';
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+  skipTo?: string;
+  skipLabel?: string;
+  bodyClass?: string;
+}
+const { title, description, noindex, skipTo = '#main', skipLabel = 'Skip to content', bodyClass } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={title} description={description} noindex={noindex} />
+    <slot name="head" />
+  </head>
+  <body class={bodyClass}>
+    <a class="skip" href={skipTo}>{skipLabel}</a>
+    <slot />
+  </body>
+</html>

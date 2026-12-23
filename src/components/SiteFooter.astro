@@ -1,0 +1,20 @@
+---
+// Footer links. Stream Clipper's pages live on github.io (its OAuth app points there), so they are absolute.
+interface Props {
+  links: { github: string; streamClipper: string; streamClipperPrivacy: string };
+  note?: string;
+  home?: boolean;
+}
+const { links, note, home = false } = Astro.props;
+---
+<footer class="links">
+  <ul>
+    {home && <li><a href="/">Home</a></li>}
+    <li><a href={links.github}>GitHub ↗</a></li>
+    <li><a href="/systems/">Systems</a></li>
+    <li><a href="/resume/">Résumé</a></li>
+    <li><a href={links.streamClipper}>Stream Clipper</a></li>
+    <li><a href={links.streamClipperPrivacy}>Stream Clipper privacy</a></li>
+  </ul>
+  {note && <p>{note}</p>}
+</footer>

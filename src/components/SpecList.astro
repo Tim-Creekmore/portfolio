@@ -1,0 +1,10 @@
+---
+// Two-column spec list: label column 8.5rem (7rem on phones).
+interface Props {
+  rows: [string, string][];
+}
+const { rows } = Astro.props;
+---
+<dl class="specs">
+  {rows.map(([k, v]) => (<><dt>{k}</dt><dd>{v}</dd></>))}
+</dl>

@@ -1,0 +1,88 @@
+/* Jura, Hanken Grotesk and Saira: Google Fonts, SIL Open Font License, self-hosted (public/fonts/).
+   "Saira Numerals" holds the ten digits only and sits in front of Jura, so every numeral
+   gets a plain zero instead of Jura's dotted one. */
+@font-face { font-family: "Saira Numerals"; src: url(/fonts/saira-numerals-light.woff2) format("woff2"); font-weight: 300; font-style: normal; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "Saira Numerals"; src: url(/fonts/saira-numerals-regular.woff2) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "Jura"; src: url(/fonts/jura-latin.woff2) format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(/fonts/hanken-grotesk-latin.woff2) format("woff2"); font-weight: 300 600; font-style: normal; font-display: swap; }
+
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink-muted); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 1.0625rem/1.6 var(--font-text); background: var(--bg); overflow-x: hidden; }
+::selection { background: var(--ink); color: #000; }
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
+
+.skip { position: absolute; left: -999px; top: 0; z-index: 9; background: var(--ink); color: #000; padding: 0.6rem 1rem; font: 500 0.9rem var(--font-display); }
+.skip:focus { left: 0; }
+
+a { color: var(--ink); }
+a:focus-visible { outline: 1px solid var(--ink); outline-offset: 6px; }
+
+/* type roles */
+h1 { font: 300 clamp(3rem, 5.2vw, 5.2rem)/1 var(--font-display); letter-spacing: -0.008em; color: var(--ink); }
+.pitch { margin-top: 2rem; font-size: 1.1875rem; line-height: 1.5; color: var(--ink-muted); max-width: 20em; }
+.pitch em { font-style: normal; color: var(--ink); }
+.stamp { margin-top: 3.4rem; font: 500 0.6875rem/1.7 var(--font-display); letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-faint); }
+
+h2 { font: 500 0.75rem/1 var(--font-display); letter-spacing: 0.46em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 3rem; display: flex; gap: 1.6em; }
+h2 b { font-weight: 500; color: var(--ink); }
+h3 { font: 300 clamp(2rem, 2.9vw, 2.8rem)/1.06 var(--font-display); color: var(--ink); letter-spacing: -0.003em; }
+.handle { font: 500 0.75rem/1 var(--font-display); letter-spacing: 0.2em; color: var(--ink-faint); margin-top: 1rem; }
+
+/* status: words, not colours. live = closed ring with a filled dot, building = open ring, off season = dashed. */
+.state { color: var(--ink); margin-left: 1.4em; letter-spacing: 0.26em; text-transform: uppercase; }
+.state::before { content: ""; display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; border: 1px solid var(--ink); margin-right: 0.7em; vertical-align: 0.02em; }
+.state.live::before { background: var(--ink); }
+.state.build::before { border-right-color: transparent; transform: rotate(45deg); }
+.state.off::before { border-style: dashed; }
+
+.unit + .unit { margin-top: 4.6rem; }
+.say { margin-top: 1.1rem; max-width: 25em; }
+
+/* Watch links: the accent is only the 1px underline */
+.go { display: inline-block; margin-top: 1.3rem; padding: 0.55rem 0 0.6rem; font: 500 0.8125rem/1.2 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); text-decoration: none;
+  background: var(--accent-h) 0 100% / 100% 1px no-repeat; transition: letter-spacing 0.35s ease; }
+.go:hover, .go:focus-visible { letter-spacing: 0.26em; }
+
+/* spec lists */
+dl.specs { margin-top: 2.2rem; display: grid; grid-template-columns: 8.5rem 1fr; row-gap: 0.85rem; }
+dl.specs dt { font: 500 0.6875rem/1.5rem var(--font-display); letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-faint); }
+dl.specs dd { font: 400 1rem/1.5rem var(--font-display); color: var(--ink); letter-spacing: 0.02em; }
+
+/* footer links */
+.links ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 2.4rem; }
+.links a { display: inline-block; padding: 0.5rem 0; font: 500 0.75rem/1.2 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; color: var(--ink);
+  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+.links a:hover, .links a:focus-visible { background-image: var(--accent-h); }
+.links p { margin-top: 2.2rem; font: 500 0.6875rem/1.8 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+
+@media (max-width: 860px) {
+  h1 { font-size: 2.15rem; line-height: 1; letter-spacing: 0; }
+  h1 br { display: none; }
+  .pitch { margin-top: 0.7rem; font-size: 1.0625rem; line-height: 1.45; }
+  .stamp { display: none; }
+  h2 { margin-bottom: 2rem; letter-spacing: 0.38em; }
+  h3 { font-size: 2rem; }
+  .unit + .unit { margin-top: 1.8rem; }
+  .say { margin-top: 0.8rem; }
+  dl.specs { grid-template-columns: 7rem 1fr; }
+  .links a { padding: 0.8rem 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go { transition: none; }
+}
+
+/* deeper pages (/systems, 404): same type and space, no sky, one plain column */
+.page { padding: 16vh var(--gutter); max-width: calc(var(--gutter) * 2 + 40rem); }
+.page > header { margin-bottom: 4.6rem; }
+.page .group + .group { margin-top: 9rem; }
+.page footer.links { margin-top: 9rem; }
+.back { font: 500 0.6875rem/1 var(--font-display); letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-faint); text-decoration: none; display: inline-block; padding: 0.5rem 0; margin-bottom: 3rem;
+  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+.back:hover, .back:focus-visible { color: var(--ink); }
+@media (max-width: 860px) {
+  .page { padding: 5.5rem var(--gutter); }
+  .page > header { margin-bottom: 3.4rem; }
+  .page .group + .group, .page footer.links { margin-top: 5.5rem; }
+}

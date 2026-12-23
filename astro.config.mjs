@@ -5,5 +5,6 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://www.timothycreekmore.com',
   integrations: [mdx(), sitemap()],
-  output: 'static'
+  output: 'static',
+  build: { inlineStylesheets: 'always' }
 });
