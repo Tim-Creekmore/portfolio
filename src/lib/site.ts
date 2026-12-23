@@ -110,12 +110,15 @@ export function getSkyData() {
 // For /systems: what each unit is built with and what feeds it, straight from the graph's edges.
 export function getLinks(id: string) {
   const label = (n: string) => graph.nodes.find((x) => x.id === n)!.label;
-  const uses = graph.edges.filter((e) => e.from === id && e.style === 'uses').map((e) => label(e.to));
+  const type = (n: string) => graph.nodes.find((x) => x.id === n)!.type;
+  const used = graph.edges.filter((e) => e.from === id && e.style === 'uses');
+  const uses = used.filter((e) => type(e.to) !== 'plan').map((e) => label(e.to));
+  const planned = used.filter((e) => type(e.to) === 'plan').map((e) => label(e.to).replace(/ · planned$/, ''));
   const inputs = graph.edges
     .filter((e) => e.to === id && (e.style === 'auto' || e.style === 'hand') && graph.nodes.find((n) => n.id === e.from)!.type === 'src')
     .map((e) => label(e.from));
   const runsOn = graph.edges.filter((e) => e.from === id && e.style === 'host').map((e) => label(e.to));
-  return { uses, inputs, runsOn };
+  return { uses, planned, inputs, runsOn };
 }
 
 export type SiteData = ReturnType<typeof getSite>;

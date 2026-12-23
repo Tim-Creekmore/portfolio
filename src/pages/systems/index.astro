@@ -1,0 +1,66 @@
+---
+// Every unit on the map as a plain list. No sky (DESIGN.md "Other pages").
+import Layout from '../../layouts/Layout.astro';
+import Unit from '../../components/Unit.astro';
+import ChannelUnit from '../../components/ChannelUnit.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { getSite, getLinks, type Status } from '../../lib/site';
+
+const site = getSite();
+const WORD: Record<Status, string> = { live: 'Live', build: 'Building', off: 'Off season' };
+const GROUPS = ['Machines', 'Hosts', 'Tools', 'Records'] as const;
+const groups = GROUPS.map((g) => ({
+  name: g,
+  units: site.units
+    .filter((u) => u.group === g)
+    .map((u) => {
+      const l = getLinks(u.id);
+      const extra: [string, string][] = [];
+      if (u.id === 'receipts') extra.push(['Record', `${site.receipts.right} / ${site.receipts.graded}`], ['Snapshot', site.snapshotDate]);
+      if (l.inputs.length && !u.specs.some(([k]) => k === 'Input')) extra.push(['Sources', l.inputs.join(' · ')]);
+      if (l.runsOn.length && !u.specs.some(([k]) => k === 'Runs on')) extra.push(['Runs on', l.runsOn.join(' · ')]);
+      if (l.uses.length) extra.push(['Built with', l.uses.join(' · ')]);
+      if (l.planned.length) extra.push(['Planned', l.planned.join(' · ')]);
+      return { ...u, rows: [...u.specs, ...extra] };
+    }),
+}));
+const n = (i: number) => String(i).padStart(2, '0');
+---
+<Layout
+  title="Systems — Tim Creekmore"
+  description="Every channel, machine and host on Tim Creekmore's system map, as a plain list."
+>
+  <main id="main" class="page">
+    <header>
+      <a class="back" href="/">Tim Creekmore</a>
+      <h1>Systems</h1>
+      <p class="pitch">Every part of the map, as a plain list.</p>
+    </header>
+
+    <section class="group" aria-labelledby="g-channels">
+      <h2 id="g-channels"><b>01</b>Channels</h2>
+      {site.channels.map((c) => <div id={c.id}><ChannelUnit {...c} /></div>)}
+    </section>
+
+    {groups.map((g, i) => (
+      <section class="group" aria-labelledby={`g-${g.name.toLowerCase()}`}>
+        <h2 id={`g-${g.name.toLowerCase()}`}><b>{n(i + 2)}</b>{g.name}</h2>
+        {g.units.map((u) => (
+          <Unit id={u.id} title={u.name} say={u.say} specs={u.rows}>
+            {u.status && <p slot="before" class="handle"><span class:list={['state', 'first', u.status]}>{WORD[u.status]}</span></p>}
+          </Unit>
+        ))}
+      </section>
+    ))}
+
+    <SiteFooter links={site.links} home note={`Snapshot ${site.snapshotDate} · not live`} />
+  </main>
+</Layout>
+
+<style is:global>
+  .page .state.first { margin-left: 0; }
+  .page .group > div + div, .page .group > .unit + .unit { margin-top: 4.6rem; }
+  @media (max-width: 860px) {
+    .page .group > div + div, .page .group > .unit + .unit { margin-top: 3.4rem; }
+  }
+</style>
