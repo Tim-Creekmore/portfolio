@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Harness — Tim Creekmore (mockup A)</title>
+<style>
+/*@css*/
+main { padding: 3rem var(--gutter) 13rem; }
+header { margin-bottom: 3rem; }
+header .back { margin-bottom: 1.6rem; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 5rem; align-items: start; }
+.stage h2 { margin-bottom: 2.2rem; }
+.stage h2.two { margin-top: 5.5rem; }
+#insp { position: sticky; top: 2.2rem; max-height: calc(100vh - 10.5rem); overflow-y: auto; scrollbar-width: none; padding-right: 2px; }
+#insp::-webkit-scrollbar { display: none; }
+.insp .legend { margin-top: 2.2rem; }
+
+/* the harness */
+#harness svg { display: block; width: 100%; height: auto; overflow: visible; }
+#harness text { font-family: var(--fd); }
+.lane { font-size: 10px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; fill: var(--ink-faint); }
+.w { fill: none; stroke: var(--ink); stroke-width: 1; stroke-opacity: .62; transition: opacity .5s ease; }
+.w.hand { stroke-dasharray: 6 5; } .w.plan { stroke-dasharray: 2 6; stroke-opacity: .45; } .w.watch { stroke-dasharray: .1 5; stroke-linecap: round; stroke-width: 1.4; stroke-opacity: .7; }
+.w.host, .w.bar { stroke-opacity: .28; }
+.nd { cursor: pointer; transition: opacity .5s ease; outline: none; }
+.nd .hit { fill: transparent; } .nd .core { fill: var(--ink); }
+.nd .rg { fill: none; stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; }
+.nd .pg { fill: none; stroke: var(--ink); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ping 4.5s ease-out infinite; }
+.nd .spin { transform-box: fill-box; transform-origin: center; animation: spin 14s linear infinite; }
+@keyframes ping { 0% { transform: scale(1); opacity: .3; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.nd .nm { font-size: 13px; font-weight: 500; fill: var(--ink); letter-spacing: .02em; }
+.nd .kd { font-size: 10px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; fill: var(--ink-faint); }
+.nd:focus-visible .hit { stroke: var(--ink); stroke-width: 1; }
+.wl { font-size: 10px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; fill: var(--ink-faint); transition: opacity .5s ease; }
+.wl .n { font-size: 13px; font-weight: 400; letter-spacing: .02em; fill: var(--ink); }
+.has-sel .nd:not(.on), .has-sel .w:not(.on), .has-sel .wl:not(.on) { opacity: .34; }
+.has-sel .w.on { stroke: var(--accent); stroke-opacity: 1; } .has-sel .nd.on .rg { stroke: var(--accent); stroke-opacity: 1; }
+.nd.sel .rg { stroke-width: 1.4; }
+.unborn { opacity: .16 !important; } .wl.unborn { opacity: 0 !important; }
+.pu { fill: var(--ink); } .has-sel .pu.on { fill: var(--accent-hi); } .has-sel .pu:not(.on) { opacity: .25; }
+
+/* the pin matrix: which unit is built with which part */
+.mx { border-collapse: collapse; }
+.mx th { font: 500 .8125rem/1 var(--fd); color: var(--ink); letter-spacing: .02em; text-align: left; font-weight: 500; padding: 0; }
+.mx thead th { vertical-align: bottom; width: 2.5rem; height: 9.5rem; }
+.mx thead button { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; padding: .6rem 0; width: 2.5rem; min-height: 44px; text-align: left; color: var(--ink-muted); font-weight: 400; }
+.mx thead .u2 button { color: var(--ink); }
+.mx tbody th button { padding: 0 2rem 0 0; height: 2.75rem; white-space: nowrap; }
+.mx td { width: 2.5rem; height: 2.75rem; text-align: center; padding: 0; }
+.mx i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--line); vertical-align: middle; }
+.mx i.pin { width: 7px; height: 7px; background: var(--ink); } .mx i.pl { width: 7px; height: 7px; background: none; border: 1px solid var(--ink); }
+.mx tr.on td, .mx tbody tr:hover td { background: linear-gradient(var(--accent), var(--accent)) 0 50% / 100% 1px no-repeat; }
+.mx td.hc { background: linear-gradient(var(--accent), var(--accent)) 50% 0 / 1px 100% no-repeat; }
+.mx tr.on td.hc, .mx tbody tr:hover td.hc { background: linear-gradient(var(--accent), var(--accent)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--accent), var(--accent)) 50% 0 / 1px 100% no-repeat; }
+.mx i.pin, .mx i.pl { position: relative; box-shadow: 0 0 0 3px #000; }
+.mx i.late { opacity: .2; }
+.mxnote { margin-top: 1.3rem; }
+#mxp { display: none; }
+.cap { margin-top: 5.5rem; }
+
+/* phone: the rack. The list is the graph; wires are arcs in the left gutter. */
+#rack { display: none; list-style: none; position: relative; }
+@media (max-width: 860px) {
+  main { padding: 2.4rem var(--gutter) 14rem; }
+  header { margin-bottom: 3rem; } header .back { margin-bottom: 1.3rem; }
+  .stage { display: block; } #harness, #insp, #mxd { display: none; } #rack, #mxp { display: block; }
+  #mxp { display: table; width: 100%; table-layout: fixed; } #mxp thead td { width: 46%; } .mx thead th { height: 7.4rem; } .mx td, .mx thead th, .mx thead button { width: auto; } .mx tbody th button { padding-right: .4rem; height: 2.75rem; }
+  .stage h2.two { margin-top: 4.6rem; }
+  #rack svg.arcs { position: absolute; left: 0; top: 0; width: 56px; height: 100%; overflow: visible; pointer-events: none; }
+  #rack .w { stroke-opacity: .5; } #rack.has-sel .w:not(.on) { opacity: .2; } #rack.has-sel .w.on { stroke: var(--accent); stroke-opacity: 1; }
+  #rack li { padding-left: 56px; }
+  #rack li.g { padding-top: 1.6rem; padding-bottom: .3rem; } #rack li.g:first-of-type { padding-top: 0; }
+  #rack summary { list-style: none; display: flex; align-items: baseline; gap: .7em; min-height: 52px; padding: 15px 0 0; cursor: pointer; }
+  #rack summary::-webkit-details-marker { display: none; }
+  #rack summary .ring { flex: none; margin-right: .2em; } #rack summary .ring.plain { border: 0; background: var(--ink); width: 5px; height: 5px; margin: 0 .25em 0 .12em; vertical-align: .15em; }
+  #rack summary .nm { font: 400 1.0625rem/1.3 var(--fd); color: var(--ink); letter-spacing: .02em; min-width: 0; }
+  #rack summary .k { margin-left: auto; text-align: right; white-space: nowrap; letter-spacing: .16em; }
+  #rack li.unbornp summary { opacity: .3; }
+  #rack details[open] summary .nm { background: var(--accent-h) 0 100% / 100% 1px no-repeat; padding-bottom: 3px; }
+  #rack .body { padding: .6rem 0 2rem; } #rack .body h3, #rack .body .kind { display: none; } #rack .body .say { margin-top: 0; }
+  #rack .body .st { display: block; margin-bottom: .8rem; }
+  .phl { margin-top: 2.4rem; display: grid !important; }
+  .cap { margin-top: 3.4rem; }
+}
+@media (min-width: 861px) { .phl { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nd .pg, .nd .spin { animation: none; } .w, .nd, .wl { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="/">Tim Creekmore</a>
+    <h1>The Harness</h1>
+    <p class="pitch">Every wire in the system, and what really went down it.</p>
+  </header>
+  <div class="stage">
+    <div>
+      <h2><b>01</b>Wiring</h2>
+      <div id="harness"></div>
+      <ol id="rack" aria-label="Every unit, in flow order"></ol>
+      <ul class="legend phl" aria-label="How to read the wiring">
+        <li><i></i>runs on its own</li><li><i class="hand"></i>by hand</li><li><i class="watch"></i>checks in on a timer</li>
+      </ul>
+      <h2 class="two"><b>02</b>Parts</h2>
+      <table class="mx" id="mxd"></table>
+      <table class="mx" id="mxp"></table>
+      <p class="micro mxnote">Solid pin: in use · hollow pin: planned</p>
+    </div>
+    <aside class="insp" id="insp" aria-live="polite"></aside>
+  </div>
+  <p class="cap"><b>A · The Harness.</b> Signature move: one selection lights the wire, the pins and the charts at once, and the rail rebuilds it day by day. Numbers on wires are real counts up to the playhead.</p>
+</main>
+<div class="rail" id="rail"></div>
+<script>
+/*@data*/
+/*@lib*/
+// ---------- A · The Harness
+const P = { nflverse: [70, 96], sleeper: [70, 132], espn: [70, 168], tim: [70, 256], twitch: [70, 366], pipeline: [330, 132], clipper: [330, 366],
+  receipts: [590, 96], waiver: [590, 168], phluu: [590, 256], shorts: [590, 366], youtube: [800, 256], desk: [250, 44], homelab: [250, 446], dash: [450, 446], backups: [620, 446] };
+const WP = { 'twitch>clipper': 'M70,366H330', 'clipper>shorts': 'M330,366H590', 'shorts>youtube': 'M590,366H720V256H800',
+  'nflverse>pipeline': 'M70,96H200V132H330', 'sleeper>pipeline': 'M70,132H330', 'espn>pipeline': 'M70,168H200V132H330',
+  'tim>pipeline': 'M70,256H230V132H330', 'pipeline>receipts': 'M330,132H490V96H590', 'pipeline>waiver': 'M330,132H490V168H590',
+  'waiver>youtube': 'M590,168H720V256H800', 'tim>phluu': 'M70,256H590', 'phluu>youtube': 'M590,256H800',
+  'clipper>homelab': 'M330,366V446', 'pipeline>desk': 'M330,132V44',
+  'dash>waiver': 'M450,446V416H545V204H590V178', 'dash>clipper': 'M450,446V416H342V377', 'backups>phluu': 'M620,446V288H590V266' };
+const WL = { 'twitch>clipper': [200, 383, 'middle'], 'clipper>shorts': [350, 383, 'start'], 'shorts>youtube': [632, 383, 'start'], 'pipeline>receipts': [500, 87, 'start'],
+  'pipeline>waiver': [500, 185, 'start'], 'dash>waiver': [553, 223, 'start'], 'dash>clipper': [352, 409, 'start'], 'backups>phluu': [628, 307, 'start'],
+  'tim>phluu': [400, 247, 'middle'], 'tim>pipeline': [240, 204, 'start'], 'phluu>youtube': [606, 273, 'start'] };
+const SHORT = { 'twitch>clipper': 'VODs mined', 'clipper>shorts': 'made Gold', 'shorts>youtube': 'went public', 'pipeline>receipts': 'calls', 'pipeline>waiver': 'videos', 'dash>waiver': 'stats pulls', 'dash>clipper': 'refreshes', 'backups>phluu': 'backup ok' };
+const RV = { twitch: 'twitch>clipper', clipper: 'clipper>shorts', shorts: 'shorts>youtube', pipeline: 'pipeline>waiver', receipts: 'pipeline>receipts', waiver: 'pipeline>waiver', dash: 'dash>waiver', backups: 'backups>phluu' };
+const HANDL = { 'tim>phluu': 'by hand', 'tim>pipeline': 'voice', 'phluu>youtube': 'planned' };
+const RACK = [['Input', ['twitch', 'nflverse', 'sleeper', 'espn', 'tim']], ['Machine', ['clipper', 'pipeline']], ['Output', ['shorts', 'receipts', 'waiver', 'phluu']], ['Platform', ['youtube']], ['Hosts and timers', ['homelab', 'dash', 'backups', 'desk']]];
+const inRack = new Set(RACK.flatMap((g) => g[1]));
+const UNITS = ['clipper', 'pipeline', 'phluu', 'dash', 'backups', 'homelab'];
+const usesOf = (p) => D.edges.filter((e) => e.style === 'uses' && e.to === p).map((e) => e.from);
+const PARTS = D.nodes.filter((n) => n.type === 'part' || n.type === 'plan').map((n) => n.id).sort((a, b) => usesOf(b).length - usesOf(a).length || UNITS.indexOf(usesOf(a)[0]) - UNITS.indexOf(usesOf(b)[0]));
+let sel = null, day = TODAY;
+const wires = D.edges.filter((e) => e.style !== 'uses');
+const touches = (e, id) => e.from === id || e.to === id;
+
+function ringSVG(id, r) {
+  const st = statusOf(id); if (!st) return '';
+  if (st.s === 'build') return `<path class="rg spin" d="M${r},0A${r},${r} 0 1 1 0,${-r}"/>`;
+  if (st.s === 'off') return `<circle class="rg" r="${r}" stroke-dasharray="2 4"/>`;
+  if (st.s === 'none') return `<circle class="rg" r="${r}" stroke-opacity=".3"/>`;
+  return `<circle class="rg" r="${r}"/><circle class="pg" r="${r}"/>`;
+}
+function drawHarness() {
+  let s = `<text class="lane" x="66" y="12">Input</text><text class="lane" x="326" y="12">Machine</text><text class="lane" x="586" y="12">Output</text><text class="lane" x="804" y="12" text-anchor="end">Platform</text>`;
+  s += `<path class="w bar" data-bar="desk" d="M250,44H410"/><path class="w bar" data-bar="homelab" d="M250,446H660"/>`;
+  for (const e of wires) { const d = WP[ek(e)]; if (d) s += `<path class="w ${e.style}" data-k="${ek(e)}" d="${d}"/>`; }
+  for (const [k, [x, y, a]] of Object.entries(WL)) s += `<text class="wl" data-k="${k}" x="${x}" y="${y}" text-anchor="${a}"></text>`;
+  s += '<g id="pulses"></g>';
+  for (const [id, [x, y]] of Object.entries(P)) {
+    const n = byId[id], st = statusOf(id), R = n.type === 'op' ? 10 : 8;
+    let lx = -4, ly = -13, an = 'start';
+    if (id === 'youtube') { lx = 4; ly = 24; an = 'end'; } else if (id === 'desk' || id === 'homelab') { lx = -16; ly = 4; an = 'end'; } else if (id === 'dash' || id === 'backups') { ly = 22; }
+    s += `<g class="nd" data-id="${id}" transform="translate(${x},${y})" tabindex="0" role="button" aria-label="${n.label}, ${n.kind}${st ? ', ' + st.word : ''}"><circle class="hit" r="22"/>${ringSVG(id, R)}${n.type === 'op' ? `<circle class="rg" r="${R}"/>` : ''}<circle class="core" r="3"/>` +
+      `<text x="${lx}" y="${ly}" text-anchor="${an}"><tspan class="nm">${n.label}</tspan><tspan class="kd" dx="9">${n.kind}</tspan></text></g>`;
+  }
+  $('#harness').innerHTML = `<svg viewBox="0 0 830 474" role="group" aria-label="Wiring diagram: input, machine, output, platform">${s}</svg>`;
+}
+function drawMatrix() {
+  const pin = (u, p) => { const e = D.edges.find((e) => e.style === 'uses' && e.from === u && e.to === p); return e ? (byId[p].type === 'plan' ? `<i class="pl" data-u="${u}"></i><span class="vh">planned</span>` : `<i class="pin" data-u="${u}"></i><span class="vh">in use</span>`) : '<i></i>'; };
+  $('#mxd').innerHTML = `<caption class="vh">Which unit is built with which part</caption><thead><tr><td></td>${PARTS.map((p) => `<th scope="col"><button type="button" data-hop="${p}">${byId[p].label}</button></th>`).join('')}</tr></thead><tbody>` +
+    UNITS.map((u) => `<tr data-u="${u}"><th scope="row"><button type="button" data-hop="${u}">${byId[u].label}</button></th>${PARTS.map((p) => `<td data-p="${p}">${pin(u, p)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  $('#mxp').innerHTML = `<caption class="vh">Which part is used by which unit</caption><thead><tr class="u2"><td></td>${UNITS.map((u) => `<th scope="col"><button type="button" data-hop="${u}">${byId[u].label}</button></th>`).join('')}</tr></thead><tbody>` +
+    PARTS.map((p) => `<tr><th scope="row"><button type="button">${byId[p].label}</button></th>${UNITS.map((u) => `<td>${pin(u, p)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  $('#mxd').addEventListener('mouseover', (e) => { const td = e.target.closest('td[data-p],th[scope=col]'); const p = td && (td.dataset.p || $('button', td).dataset.hop); $$('#mxd td').forEach((c) => c.classList.toggle('hc', !!p && c.dataset.p === p)); });
+  $('#mxd').addEventListener('mouseleave', () => paint());
+}
+function drawRack() {
+  let h = '<svg class="arcs" aria-hidden="true"></svg>';
+  for (const [g, ids] of RACK) {
+    h += `<li class="g micro">${g}</li>`;
+    for (const id of ids) { const n = byId[id], st = statusOf(id); h += `<li data-id="${id}"><details name="u"><summary><i class="ring ${st ? st.s : 'plain'}"></i><span class="nm">${n.label}</span><span class="micro k"></span></summary><div class="insp body"></div></details></li>`; }
+  }
+  const rack = $('#rack'); rack.innerHTML = h;
+  $$('details', rack).forEach((d) => d.addEventListener('toggle', () => {
+    const id = d.parentNode.dataset.id;
+    if (d.open) { fillRow(d); sel = id; } else if (sel === id) sel = null;
+    history.replaceState(null, '', sel ? '#' + sel : location.pathname + location.search); arcs(); paint();
+  }));
+}
+function fillRow(d) {
+  const id = d.parentNode.dataset.id, st = statusOf(id), b = $('.body', d);
+  b.innerHTML = (st ? `<span class="micro st">${st.word}</span>` : '') + inspect(id, day);
+  $$('[data-hop]', b).forEach((x) => { if (!inRack.has(x.dataset.hop)) { x.classList.add('plain'); x.disabled = true; } });
+}
+function arcs() {
+  const rack = $('#rack'); if (!rack.offsetParent) return;
+  const y = {}; $$('li[data-id]', rack).forEach((li) => (y[li.dataset.id] = li.offsetTop + 27));
+  $('.arcs', rack).innerHTML = wires.map((e) => {
+    const a = y[e.from], b = y[e.to], bl = Math.min(36, 8 + 0.3 * Math.abs(b - a) ** 0.82);
+    return `<path class="w ${e.style}${sel && touches(e, sel) ? ' on' : ''}${EBORN(e) > day ? ' unborn' : ''}" d="M46,${a}C${46 - bl * 1.33},${a} ${46 - bl * 1.33},${b} 46,${b}"/>`;
+  }).join('');
+  rack.classList.toggle('has-sel', !!sel);
+}
+// paint: everything that depends on the selection or the day
+function paint() {
+  const svg = $('#harness svg'); svg.classList.toggle('has-sel', !!sel);
+  const isPart = sel && !P[sel], users = isPart ? usesOf(sel) : [];
+  $$('.w[data-k]', svg).forEach((w) => { const [f, t] = w.dataset.k.split('>'), e = { from: f, to: t }; w.classList.toggle('on', !!sel && touches(e, sel)); w.classList.toggle('unborn', EBORN(e) > day); });
+  $$('.w[data-bar]', svg).forEach((w) => { const h = w.dataset.bar; w.classList.toggle('on', !!sel && (sel === h || D.edges.some((e) => e.style === 'host' && e.to === h && e.from === sel))); w.classList.toggle('unborn', BORN[h] > day); });
+  $$('.nd', svg).forEach((g) => { const id = g.dataset.id; g.classList.toggle('sel', id === sel); g.classList.toggle('on', !!sel && (id === sel || users.includes(id) || wires.some((e) => touches(e, sel) && touches(e, id)))); g.classList.toggle('unborn', BORN[id] > day); });
+  $$('.wl', svg).forEach((t) => {
+    const k = t.dataset.k, [f, to] = k.split('>'), e = { from: f, to };
+    t.innerHTML = SER[k] ? `<tspan class="n">${tot(SER[k].vals, day)}</tspan> ${SHORT[k]}` : HANDL[k];
+    t.classList.toggle('on', !!sel && touches(e, sel)); t.classList.toggle('unborn', EBORN(e) > day);
+  });
+  $$('#mxd tr[data-u]').forEach((tr) => tr.classList.toggle('on', tr.dataset.u === sel || users.includes(tr.dataset.u)));
+  $$('#mxd td').forEach((c) => c.classList.toggle('hc', isPart && c.dataset.p === sel));
+  $$('.mx i[data-u]').forEach((i) => i.classList.toggle('late', BORN[i.dataset.u] > day));
+  $$('#rack li[data-id]').forEach((li) => { const id = li.dataset.id, st = statusOf(id); li.classList.toggle('unbornp', BORN[id] > day);
+    const k = RV[id];
+    $('.k', li).innerHTML = k ? `<span class="n">${tot(SER[k].vals, day)}</span> ${SHORT[k]}` : byId[id].kind; });
+  if (!PHONE()) $('#insp').innerHTML = inspect(sel, day) + (sel ? '' : `<ul class="legend"><li><i></i>runs on its own</li><li><i class="hand"></i>by hand</li><li><i class="watch"></i>checks in on a timer</li></ul>`);
+  pulses = pulsesFor(day);
+}
+function select(id, fromHash) {
+  if (PHONE()) {
+    const li = $(`#rack li[data-id="${id}"]`); if (!li) return;
+    const d = $('details', li); $$('#rack details[open]').forEach((o) => o !== d && (o.open = false)); d.open = true;
+    setTimeout(() => li.scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' }), 60);
+    return;
+  }
+  sel = sel === id && !fromHash ? null : id;
+  history.replaceState(null, '', sel ? '#' + sel : location.pathname + location.search); paint();
+}
+// pulses: one per real event on the playhead's day; timer wires run back toward the homelab
+let pulses = {}; const LOOP = 10;
+function frame(t) {
+  const g = $('#pulses'); let s = '';
+  if (g && g.ownerSVGElement.getBoundingClientRect().width) for (const [k, ph] of Object.entries(pulses)) {
+    const p = $(`.w[data-k="${k}"]`); if (!p || p.classList.contains('unborn')) continue;
+    const L = p.getTotalLength(), watch = p.classList.contains('watch'), dur = (watch ? 5.5 : 3.2) / LOOP;
+    for (const f of ph) { const u = (((t / 1000 / LOOP - f) % 1) + 1) % 1; if (u > dur) continue; const q = p.getPointAtLength((watch ? 1 - u / dur : u / dur) * L); s += `<circle class="pu${p.classList.contains('on') ? ' on' : ''}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="1.8"/>`; }
+  }
+  if (g) g.innerHTML = s;
+  if (!document.hidden) requestAnimationFrame(frame);
+}
+drawHarness(); drawMatrix(); drawRack();
+const rail = mkRail($('#rail'), (d) => { day = d; paint(); arcs(); const o = $('#rack details[open]'); o && fillRow(o); });
+document.addEventListener('click', (e) => { const h = e.target.closest('[data-hop]'); if (h) return select(h.dataset.hop); const n = e.target.closest('.nd'); if (n) return select(n.dataset.id); if (e.target.closest('#harness') && sel) { sel = null; paint(); } });
+document.addEventListener('keydown', (e) => { const n = e.target.closest && e.target.closest('.nd'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(n.dataset.id); } if (e.key === 'Escape' && sel) { sel = null; paint(); } });
+addEventListener('resize', () => { arcs(); paint(); });
+document.addEventListener('visibilitychange', () => !document.hidden && !RM && requestAnimationFrame(frame));
+paint(); arcs();
+if (location.hash && byId[location.hash.slice(1)]) select(location.hash.slice(1), true);
+if (!RM) requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(arcs);
+</script>
+</body>
+</html>

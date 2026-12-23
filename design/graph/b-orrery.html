@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Orrery — Tim Creekmore (mockup B)</title>
+<style>
+/* DESIGN.md tokens and type roles, copied from src/styles (tokens.css, base.css). Fonts: the site's own files. */
+@font-face { font-family: "Saira Numerals"; src: url(../../public/fonts/saira-numerals-light.woff2) format("woff2"); font-weight: 300; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "Saira Numerals"; src: url(../../public/fonts/saira-numerals-regular.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "Jura"; src: url(../../public/fonts/jura-latin.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(../../public/fonts/hanken-grotesk-latin.woff2) format("woff2"); font-weight: 300 600; font-display: swap; }
+:root { --bg: #000; --ink: #ece9e2; --ink-muted: #b7b4ad; --ink-faint: #85837d; --line: rgba(236,233,226,.14);
+  --accent-lo: #a8865c; --accent: #c9a77c; --accent-hi: #f1ddb9;
+  --accent-h: linear-gradient(90deg, var(--accent-lo), var(--accent) 35%, var(--accent-hi) 60%, var(--accent));
+  --fd: "Saira Numerals", "Jura", "Segoe UI", sans-serif; --ft: "Hanken Grotesk", "Segoe UI", sans-serif; --gutter: 9vw; }
+@media (max-width: 860px) { :root { --gutter: 1.5rem; } }
+* { box-sizing: border-box; }
+html { background: #000; color: var(--ink-muted); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 1.0625rem/1.6 var(--ft); background: #000; overflow-x: hidden; }
+::selection { background: var(--ink); color: #000; }
+h1, h2, h3, p, dl, dd, ul, ol, figure { margin: 0; padding: 0; }
+a { color: var(--ink); }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 6px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 0; }
+h1 { font: 300 clamp(3rem, 5.2vw, 5.2rem)/1 var(--fd); letter-spacing: -.008em; color: var(--ink); }
+.pitch { margin-top: 1.3rem; font-size: 1.1875rem; line-height: 1.5; max-width: 26em; }
+h2 { font: 500 .75rem/1 var(--fd); letter-spacing: .46em; text-transform: uppercase; color: var(--ink-faint); display: flex; gap: 1.6em; }
+h2 b { font-weight: 500; color: var(--ink); }
+h3 { font: 300 clamp(2rem, 2.9vw, 2.8rem)/1.06 var(--fd); color: var(--ink); letter-spacing: -.003em; }
+.micro { font: 500 .6875rem/1.6 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-faint); }
+.micro b, .micro .n { font-weight: 500; color: var(--ink); }
+.back { display: inline-block; padding: .5rem 0; font: 500 .75rem/1.2 var(--fd); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; color: var(--ink);
+  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+.back:hover, .back:focus-visible { background-image: var(--accent-h); }
+.say { margin-top: 1rem; max-width: 25em; }
+@media (max-width: 860px) { h1 { font-size: 2.15rem; letter-spacing: 0; } .pitch { margin-top: .7rem; font-size: 1.0625rem; line-height: 1.45; } h2 { letter-spacing: .38em; } h3 { font-size: 2rem; } }
+
+/* status glyphs in text: words always beside them (DESIGN.md "Live feed") */
+.ring { display: inline-block; width: .62em; height: .62em; border-radius: 50%; border: 1px solid var(--ink); margin-right: .7em; vertical-align: .02em; }
+.ring.ok { background: var(--ink); }
+.ring.build { border-right-color: transparent; transform: rotate(45deg); }
+.ring.off { border-style: dashed; }
+.ring.none { border-color: var(--ink-faint); }
+
+/* legend: the same line code as the homepage */
+.legend { list-style: none; display: grid; row-gap: .8rem; }
+.legend li { display: flex; align-items: center; gap: 1.3em; font: 500 .6875rem/1 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-faint); }
+.legend i { display: block; flex: none; width: 3.4em; height: 0; border-top: 1px solid var(--ink); }
+.legend i.hand { border-top-style: dashed; } .legend i.watch { border-top-style: dotted; }
+.legend i.dot { width: 7px; height: 7px; margin: 0 calc(1.7em - 3.5px); border: 0; border-radius: 50%; background: var(--ink); }
+.legend i.hol { width: 7px; height: 7px; margin: 0 calc(1.7em - 3.5px); border: 1px solid var(--ink); border-radius: 50%; }
+
+/* the inspector: text and small multiples, no panel */
+.insp .kind { margin-bottom: .9rem; }
+.insp h3 { font-size: clamp(1.7rem, 2.3vw, 2.2rem); }
+.insp .say { color: var(--ink-muted); font-size: 1rem; line-height: 1.55; }
+.insp .grp { margin-top: 1.6rem; }
+.insp > .legend { margin-top: 1.9rem; }
+.insp .grp > .micro { display: block; margin-bottom: .7rem; }
+.axis { display: flex; justify-content: space-between; margin-top: .5rem; font: 400 .6875rem/1 var(--fd); letter-spacing: .1em; color: var(--ink-faint); }
+.sp { margin-top: .85rem; }
+.sp figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; margin-bottom: .35rem; }
+.sp .l { font: 500 .6875rem/1.3 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+.sp .v { font: 400 1rem/1 var(--fd); letter-spacing: .02em; color: var(--ink); white-space: nowrap; }
+.sp .v small { font: 500 .625rem/1 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); margin-left: .6em; }
+.sp svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.sp .b { fill: var(--ink); } .sp .z { fill: var(--ink-faint); } .sp .base { stroke: var(--line); }
+.sp .hol { fill: #000; stroke: var(--ink); stroke-width: 1; } .sp .dot { fill: none; stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 1 2; }
+.sp .late { opacity: .22; }
+.sp .hl { stroke: var(--ink); stroke-width: 1; opacity: 0; } .sp .hl.on { opacity: .6; }
+.sp .ph { stroke: var(--accent); stroke-width: 1; }
+.sp .rl { font: 500 9px var(--fd); letter-spacing: .14em; text-transform: uppercase; fill: var(--ink-faint); }
+.sents { margin-top: 1.9rem; display: grid; grid-template-columns: 6.4rem 1fr; row-gap: .7rem; }
+.sents dt { font: 500 .6875rem/1.5rem var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+.sents dd { font: 400 1rem/1.5rem var(--fd); color: var(--ink); letter-spacing: .02em; }
+.hop { font: 400 1rem/1.5rem var(--fd); letter-spacing: .02em; color: var(--ink); background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; margin-right: .9em; padding: .55rem 0; display: inline-block; line-height: 1.2; }
+.hop:hover, .hop:focus-visible { background-image: var(--accent-h); }
+.hop.plain { background: none; cursor: default; color: var(--ink-muted); }
+.note { margin-top: 1rem; font: 500 .6875rem/1.7 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+table.nums { margin-top: 1rem; border-collapse: collapse; width: 100%; font: 400 .9375rem/1.4 var(--fd); color: var(--ink); }
+table.nums th { text-align: left; font: 500 .6875rem/1.4 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); padding: .45rem 0; }
+table.nums td { padding: .45rem 0; border-top: 1px solid var(--line); } table.nums td + td, table.nums th + th { text-align: right; padding-left: 1em; }
+details.tbl summary { cursor: pointer; list-style: none; display: inline-block; margin-top: 1.9rem; }
+details.tbl summary::-webkit-details-marker { display: none; }
+
+/* the build rail: commit bars for 36 days, a native range on top, step and play buttons */
+.rail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: #000; border-top: 1px solid var(--line); padding: .6rem var(--gutter) .8rem; display: grid; grid-template-columns: auto 1fr; column-gap: 3rem; align-items: end; }
+.rail .ctl { display: flex; align-items: center; gap: 1.5rem; }
+.rail button { font: 500 .6875rem/1 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink); min-width: 44px; min-height: 44px; }
+.rail button.play { background: var(--accent-h) 50% calc(100% - 9px) / 100% 1px no-repeat; }
+.rail .read { grid-column: 1 / -1; display: flex; gap: 2em; align-items: baseline; margin-bottom: .2rem; min-height: 1.6rem; }
+.rail .date { font: 400 1rem/1.5rem var(--fd); color: var(--ink); letter-spacing: .04em; white-space: nowrap; }
+.rail .beat { font: 400 .9375rem/1.4 var(--ft); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rail .beat b { color: var(--ink); font-weight: 400; font-family: var(--fd); }
+.rail .strip { position: relative; height: 40px; }
+.rail .strip svg { position: absolute; left: 0; top: 0; width: 100%; height: 40px; overflow: visible; }
+.rail .strip .b { fill: var(--ink); opacity: .8; } .rail .strip .late { opacity: .22; } .rail .strip .base { stroke: var(--line); }
+.rail .strip .bt { fill: none; stroke: var(--ink-faint); } .rail .strip .ph { stroke: var(--accent); }
+.rail input[type=range] { position: absolute; inset: 0; width: 100%; height: 40px; margin: 0; opacity: 0; cursor: ew-resize; }
+.rail input[type=range]:focus-visible + .fx { outline: 1px solid var(--ink); outline-offset: 4px; }
+.rail .fx { position: absolute; inset: 0; pointer-events: none; }
+.rail .ends { grid-column: 2; display: flex; justify-content: space-between; margin-top: .3rem; font: 400 .6875rem/1 var(--fd); letter-spacing: .1em; color: var(--ink-faint); }
+@media (max-width: 860px) {
+  .rail { grid-template-columns: 1fr; padding: .5rem var(--gutter) .7rem; row-gap: .1rem; }
+  .rail .read { display: block; min-height: 0; margin: 0; } .rail .beat { display: block; font-size: .875rem; line-height: 1.35; }
+  .rail .ctl { order: 3; justify-content: space-between; gap: 0; } .rail .strip { height: 34px; } .rail .strip svg, .rail input[type=range] { height: 34px; }
+  .rail .ends { grid-column: 1; display: none; }
+}
+.cap { font: 500 .6875rem/1.8 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-faint); max-width: 44em; }
+.cap b { color: var(--ink); font-weight: 500; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#sky { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; cursor: default; }
+.scrim { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(90deg, #000 0, #000 24%, transparent 46%); }
+main { position: relative; pointer-events: none; padding: 3rem var(--gutter) 13rem; width: calc(min(25rem, 32vw) + var(--gutter) * 2); box-sizing: border-box; }
+main > * { pointer-events: auto; }
+header .back { margin-bottom: 1.6rem; }
+header { margin-bottom: 3rem; }
+#insp .all { margin-bottom: 2.2rem; }
+.start { margin: 0 0 2.6rem; } .start .micro { display: block; margin-bottom: .5rem; }
+.insp > .legend, .legend.l2 { margin-top: 2.2rem; }
+.cap { margin-top: 3.4rem; }
+@media (max-width: 860px) {
+  #sky { height: 44svh; z-index: 3; background: #000; border-bottom: 1px solid var(--line); }
+  .scrim { display: none; }
+  main { width: 100%; padding: calc(44svh + 2rem) var(--gutter) 14rem; }
+  header { margin-bottom: 2.2rem; } header .back { margin-bottom: 1rem; }
+  .start { margin-bottom: 2.2rem; }
+}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="scrim"></div>
+<main>
+  <header>
+    <a class="back" href="/">Tim Creekmore</a>
+    <h1>The Orrery</h1>
+    <p class="pitch">Touch a star. The sky rearranges around it.</p>
+  </header>
+  <div class="insp" id="insp" aria-live="polite"></div>
+  <p class="cap"><b>B · The Orrery.</b> Signature move: the homepage sky, but when you pick a star it moves to the centre and position starts to mean something. Left feeds it, right is what it feeds, below is what it stands on, above is what leans on it.</p>
+</main>
+<div class="rail" id="rail"></div>
+<script>
+const D={"asOf":"2026-12-23T21:00:00Z","staleH":12,"start":"2026-11-18","days":36,"feed":{"start":"2026-11-24","edges":{"twitch>clipper":{"what":"VODs mined","counts":[39,29,5,3,4,2,3,3,2,3,1,3,1,8,8,3,2,3,4,2,4,3,5,2,3,4,3,8,2,4]},"clipper>shorts":{"what":"clips made Gold","counts":[8,7,4,2,3,0,2,1,0,0,0,0,0,3,4,2,2,0,0,1,4,0,0,0,0,1,0,1,0,0]},"shorts>youtube":{"what":"Shorts went public","counts":[5,6,4,3,1,0,3,2,2,1,0,0,0,2,4,3,3,0,0,1,3,1,0,0,0,1,0,1,0,0]},"pipeline>waiver":{"what":"videos published","counts":[1,1,0,0,1,0,0,1,0,1,0,1,0,0,0,2,0,0,0,1,0,0,1,1,0,0,1,0,0,1]},"waiver>youtube":{"what":"videos published","counts":[1,1,0,0,1,0,0,1,0,1,0,1,0,0,0,2,0,0,0,1,0,0,1,1,0,0,1,0,0,1]},"dash>waiver":{"what":"stats pulls","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,8,8,9,8,8,8,8,8]},"dash>clipper":{"what":"Shorts stats refreshes","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2]},"backups>phluu":{"what":"desktop backups ok","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]}},"nodes":{"clipper":{"status":"ok","last_ok":"2026-12-23","last_fail":null,"jobs":[{"name":"Watch","status":"ok","last_ok":"2026-12-23","last_fail":"2026-12-12","days":["fail","ok","ok","ok","ok","ok","ok","ok","fail","fail","fail","fail","fail","fail","ok","ok","ok","fail","fail","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"name":"Approvals","status":"ok","last_ok":"2026-12-23","last_fail":null,"days":["none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"name":"Nightly","status":"ok","last_ok":"2026-12-23","last_fail":"2026-12-12","days":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","fail","fail","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"name":"Upload","status":"ok","last_ok":"2026-12-23","last_fail":null,"days":["none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"name":"Weekly report","status":"ok","last_ok":"2026-12-20","last_fail":null,"days":["none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","none","ok","none","none","none"]}]},"homelab":{"status":"ok","up_days":5},"dash":{"status":"ok","last_ok":"2026-12-23","last_fail":null},"backups":{"status":"ok","last_ok":"2026-12-23","last_fail":null}}},"nodes":[{"id":"tim","label":"Tim","kind":"operator","type":"op","pos":[30,-5,135],"phone":true},{"id":"phluu","label":"phluu.","kind":"channel","type":"ch","pos":[165,85,10],"phone":true},{"id":"waiver","label":"The Waiver Lab","kind":"channel","type":"ch","pos":[160,-55,45],"phone":true},{"id":"youtube","label":"YouTube","kind":"platform","type":"ext","pos":[265,20,-25],"phone":true},{"id":"shorts","label":"Shorts","kind":"output","type":"out","pos":[25,125,-55],"phone":true},{"id":"clipper","label":"Stream Clipper","kind":"machine","type":"sys","pos":[-150,75,20],"phone":true},{"id":"pipeline","label":"Waiver Lab pipeline","kind":"machine","type":"sys","pos":[-65,-75,75],"phone":true},{"id":"receipts","label":"Receipts ledger","kind":"record","type":"rec","pos":[70,-165,115],"phone":true},{"id":"homelab","label":"Homelab","kind":"host","type":"host","pos":[-195,-65,-140],"phone":true},{"id":"desk","label":"Workstation","kind":"host","type":"host","pos":[-185,-25,165],"phone":true},{"id":"dash","label":"Status dashboard","kind":"tool","type":"tool","pos":[-120,-5,-185],"phone":true},{"id":"backups","label":"Nightly backups","kind":"tool","type":"tool","pos":[-245,-130,-80],"phone":true},{"id":"twitch","label":"Twitch chat","kind":"source","type":"src","pos":[-275,125,65],"phone":true},{"id":"nflverse","label":"nflverse","kind":"source","type":"src","pos":[-165,-160,135],"phone":true},{"id":"sleeper","label":"Sleeper","kind":"source","type":"src","pos":[-105,-185,55],"phone":false},{"id":"espn","label":"ESPN data","kind":"source","type":"src","pos":[-35,-175,165],"phone":true},{"id":"python","label":"Python","kind":"","type":"part","pos":[-95,0,-5],"phone":true},{"id":"ffmpeg","label":"ffmpeg","kind":"","type":"part","pos":[-85,10,115],"phone":true},{"id":"claude","label":"Claude","kind":"","type":"part","pos":[-170,-15,80],"phone":true},{"id":"whisper","label":"faster-whisper","kind":"","type":"part","pos":[-200,35,100],"phone":false},{"id":"ytdlp","label":"yt-dlp","kind":"","type":"part","pos":[-225,60,-40],"phone":false},{"id":"twitchdl","label":"TwitchDownloaderCLI","kind":"","type":"part","pos":[-195,145,-15],"phone":false},{"id":"ntfy","label":"ntfy","kind":"","type":"part","pos":[-125,150,60],"phone":false},{"id":"systemd","label":"systemd timers","kind":"","type":"part","pos":[-205,10,-75],"phone":true},{"id":"duckdb","label":"DuckDB","kind":"","type":"part","pos":[-10,-115,15],"phone":false},{"id":"scipy","label":"SciPy","kind":"","type":"part","pos":[-125,-110,5],"phone":false},{"id":"dfn","label":"DeepFilterNet","kind":"","type":"part","pos":[-5,-60,150],"phone":false},{"id":"hyper","label":"HyperFrames","kind":"","type":"part","pos":[10,-30,45],"phone":false},{"id":"ubuntu","label":"Ubuntu","kind":"","type":"part","pos":[-265,-40,-185],"phone":true},{"id":"zfs","label":"ZFS","kind":"","type":"plan","pos":[-195,-135,-200],"phone":false},{"id":"restic","label":"restic","kind":"","type":"part","pos":[-300,-150,-40],"phone":false},{"id":"minecraft","label":"Minecraft","kind":"","type":"part","pos":[205,150,45],"phone":true},{"id":"obs","label":"OBS","kind":"","type":"part","pos":[125,150,-45],"phone":true}],"edges":[{"from":"twitch","to":"clipper","style":"auto"},{"from":"clipper","to":"shorts","style":"auto","label":"up to 3 a day"},{"from":"shorts","to":"youtube","style":"auto"},{"from":"nflverse","to":"pipeline","style":"auto"},{"from":"sleeper","to":"pipeline","style":"auto"},{"from":"espn","to":"pipeline","style":"auto"},{"from":"tim","to":"pipeline","style":"hand","label":"voice"},{"from":"pipeline","to":"receipts","style":"auto","label":"log + grade"},{"from":"pipeline","to":"waiver","style":"auto","label":"weekly video"},{"from":"waiver","to":"youtube","style":"auto"},{"from":"tim","to":"phluu","style":"hand","label":"by hand"},{"from":"phluu","to":"youtube","style":"plan"},{"from":"clipper","to":"homelab","style":"host","label":"runs on"},{"from":"pipeline","to":"desk","style":"host","label":"runs on"},{"from":"dash","to":"homelab","style":"host"},{"from":"backups","to":"homelab","style":"host"},{"from":"dash","to":"waiver","style":"watch","label":"stats every 3 h"},{"from":"dash","to":"clipper","style":"watch"},{"from":"backups","to":"phluu","style":"watch","label":"nightly"},{"from":"clipper","to":"python","style":"uses"},{"from":"clipper","to":"ffmpeg","style":"uses"},{"from":"clipper","to":"whisper","style":"uses"},{"from":"clipper","to":"claude","style":"uses"},{"from":"clipper","to":"ytdlp","style":"uses"},{"from":"clipper","to":"twitchdl","style":"uses"},{"from":"clipper","to":"ntfy","style":"uses"},{"from":"clipper","to":"systemd","style":"uses"},{"from":"pipeline","to":"python","style":"uses"},{"from":"pipeline","to":"duckdb","style":"uses"},{"from":"pipeline","to":"scipy","style":"uses"},{"from":"pipeline","to":"ffmpeg","style":"uses"},{"from":"pipeline","to":"dfn","style":"uses"},{"from":"pipeline","to":"hyper","style":"uses"},{"from":"pipeline","to":"claude","style":"uses"},{"from":"phluu","to":"minecraft","style":"uses"},{"from":"phluu","to":"obs","style":"uses"},{"from":"dash","to":"python","style":"uses"},{"from":"backups","to":"restic","style":"uses"},{"from":"homelab","to":"ubuntu","style":"uses"},{"from":"homelab","to":"systemd","style":"uses"},{"from":"homelab","to":"zfs","style":"uses"}],"hubs":["tim","phluu","waiver","clipper","pipeline","homelab"],"status":{"phluu":"build","waiver":"season","pipeline":"season","clipper":"live","homelab":"live","desk":"live"},"season":"in","snapshot":{"date":"2026-12-16","clipperTests":246},"units":{"clipper":{"say":"It watches Twitch chat. When chat explodes, it cuts that moment into a captioned Short and scores it on a 100-point test. The ones that pass post themselves."},"pipeline":{"say":"It reads the week’s numbers and picks the calls. One command builds the week’s video. I record the voice."},"homelab":{"say":"It runs Ubuntu now. It runs Stream Clipper, pulls channel stats every 3 hours, and backs up phluu. recordings every night.","title":"A retired i5 desktop"},"desk":{"say":"My own desktop. The Waiver Lab pipeline runs here, one command a week."},"dash":{"say":"It runs on the homelab. Every 3 hours it pulls the channels’ stats."},"backups":{"say":"It runs on the homelab and backs up phluu. recordings every night."},"receipts":{"say":"The Waiver Lab logs every call before the games and grades it after."}},"channels":{"phluu":{"say":"Modded Minecraft on hardcore, made by hand. Episode 1 is on its way.","url":"https://www.youtube.com/@Phluu_","handle":"@Phluu_"},"waiver":{"say":"Fantasy football pickups and start/sit calls, every week. Every call is logged as a receipt, then graded.","url":"https://youtube.com/@TheWaiverLab.Sports","handle":"@TheWaiverLab.Sports"}},"receipts":{"date":"2026-12-16","week":14,"graded":[["2026-11-24","add",0],["2026-11-24","add",0],["2026-11-24","add",0],["2026-11-24","stash",1],["2026-11-24","stash",1],["2026-11-25","fake_breakout",0],["2026-11-25","fake_breakout",1],["2026-11-25","fake_breakout",1],["2026-11-28","sit",0],["2026-11-28","start",0],["2026-11-28","sit",0],["2026-11-28","sit",0],["2026-12-05","sit",1],["2026-12-05","start",0],["2026-12-05","start",1],["2026-12-12","start",1],["2026-12-12","start",1],["2026-12-12","sit",1],["2026-12-12","sit",1]],"open":[["2026-12-01","add"],["2026-12-01","add"],["2026-12-01","add"],["2026-12-01","add"],["2026-12-01","stash"],["2026-12-08","add"],["2026-12-08","add"],["2026-12-08","stash"],["2026-12-08","stash"],["2026-12-08","stash"],["2026-12-09","fake_breakout"],["2026-12-09","fake_breakout"],["2026-12-09","fake_breakout"],["2026-12-09","fake_breakout"],["2026-12-16","add"],["2026-12-16","add"],["2026-12-16","stash"],["2026-12-16","pass"],["2026-12-16","stash"]]},"git":{"as_of":"2026-12-23","clipper":{"first":"2026-11-18","total":49,"active_days":11,"days":{"2026-11-18":13,"2026-11-22":5,"2026-11-23":10,"2026-11-24":6,"2026-11-25":4,"2026-11-26":1,"2026-11-27":1,"2026-12-07":4,"2026-12-15":1,"2026-12-16":1,"2026-12-23":3}},"pipeline":{"first":"2026-11-20","total":54,"active_days":14,"days":{"2026-11-20":6,"2026-11-21":1,"2026-11-22":10,"2026-11-24":10,"2026-11-25":13,"2026-11-29":2,"2026-11-30":2,"2026-12-03":1,"2026-12-10":1,"2026-12-13":2,"2026-12-14":1,"2026-12-16":3,"2026-12-17":1,"2026-12-18":1}},"homelab":{"first":"2026-12-05","total":15,"active_days":4,"days":{"2026-12-05":2,"2026-12-07":1,"2026-12-15":10,"2026-12-23":2}},"site":{"first":"2025-04-23","total":171,"active_days":25,"days":{"2026-12-18":2,"2026-12-23":23}}}};
+// Shared by the three /graph mockups: the 36-day axis, the real series, births, beats, the small multiples,
+// the inspector and the build rail. No library.
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const T0 = Date.parse(D.start + 'T00:00:00Z'), N = D.days, TODAY = N - 1;
+const iso = (i) => new Date(T0 + i * 864e5).toISOString().slice(0, 10);
+const idx = (d) => Math.round((Date.parse(d + 'T00:00:00Z') - T0) / 864e5);
+const FS = idx(D.feed.start);
+const byId = Object.fromEntries(D.nodes.map((n) => [n.id, n]));
+const ek = (e) => e.from + '>' + e.to;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PHONE = () => innerWidth <= 860;
+// Mockup only: the clock is frozen at the feed's slot so the page shows its live state. ?stale shows "no signal".
+const STALE = /[?&]stale/.test(location.search);
+const FEEDLINE = STALE ? `No signal · last ${D.asOf.slice(0, 10)} ${D.asOf.slice(11, 16)} UTC` : `Live · as of ${D.asOf.slice(0, 10)} ${D.asOf.slice(11, 16)} UTC`;
+
+// ---- series on the 36-day axis. null = before that series has data.
+const SER = {};
+for (const [k, v] of Object.entries(D.feed.edges)) SER[k] = { what: v.what, vals: Array.from({ length: N }, (_, i) => (i < FS ? null : v.counts[i - FS])) };
+{
+  const v = Array(N).fill(0);
+  for (const c of [...D.receipts.graded, ...D.receipts.open]) v[idx(c[0])]++;
+  const f = v.findIndex((x) => x > 0);
+  for (let i = 0; i < f; i++) v[i] = null;
+  SER['pipeline>receipts'] = { what: 'calls logged', vals: v };
+}
+const ONE = { 'VODs mined': 'VOD mined', 'clips made Gold': 'clip made Gold', 'Shorts went public': 'Short went public', 'videos published': 'video published', 'stats pulls': 'stats pull', 'Shorts stats refreshes': 'Shorts stats refresh', 'desktop backups ok': 'desktop backup ok', 'calls logged': 'call logged' };
+const GIT = {};
+for (const id of ['clipper', 'pipeline', 'homelab', 'site']) {
+  const f = Math.max(0, idx(D.git[id].first));
+  GIT[id] = Array.from({ length: N }, (_, i) => (i < f ? null : D.git[id].days[iso(i)] || 0));
+}
+const tot = (v, to = TODAY) => v.reduce((s, x, i) => s + (i <= to && x ? x : 0), 0);
+const first = (v) => v.findIndex((x) => x > 0);
+const JOBS = D.feed.nodes.clipper.jobs;
+
+// ---- births: only what the data can date. Everything else arrives with the unit it belongs to.
+const BORN = { tim: 0, phluu: 0 }, WHY = {};
+for (const id of ['clipper', 'pipeline', 'homelab']) { BORN[id] = idx(D.git[id].first); WHY[id] = 'First commit'; }
+BORN.receipts = first(SER['pipeline>receipts'].vals); WHY.receipts = 'First call logged';
+BORN.shorts = first(SER['clipper>shorts'].vals); BORN.waiver = first(SER['pipeline>waiver'].vals);
+BORN.youtube = Math.min(first(SER['shorts>youtube'].vals), first(SER['waiver>youtube'].vals));
+BORN.dash = Math.min(first(SER['dash>waiver'].vals), first(SER['dash>clipper'].vals)); BORN.backups = first(SER['backups>phluu'].vals);
+for (const id of ['shorts', 'waiver', 'youtube', 'dash', 'backups']) WHY[id] = 'First counted';
+for (let pass = 0; pass < 4; pass++) for (const n of D.nodes) {
+  if (BORN[n.id] != null) continue;
+  const b = D.edges.filter((e) => e.from === n.id || e.to === n.id).map((e) => BORN[e.from === n.id ? e.to : e.from]).filter((x) => x != null);
+  if (b.length) BORN[n.id] = Math.min(...b);
+}
+const EBORN = (e) => (SER[ek(e)] ? first(SER[ek(e)].vals) : Math.max(BORN[e.from], BORN[e.to]));
+
+// ---- beats: the days the build rail stops on. All derived from the data above.
+const BEATS = (() => {
+  const w = JOBS[0].days; let best = [0, 0], run = 0;
+  w.forEach((d, i) => { run = d === 'fail' ? run + 1 : 0; if (run > best[1]) best = [i - run + 1, run]; });
+  const started = JOBS.filter((j) => j.days.findIndex((d) => d !== 'none') + FS === BORN.dash).length;
+  return [
+    [BORN.clipper, 'Stream Clipper: first commit.'],
+    [BORN.pipeline, 'Waiver Lab pipeline: first commit.'],
+    [FS, 'The feed window opens. Counts start here. First calls logged.'],
+    [best[0] + FS, `Stream Clipper’s Watch job fails, ${best[1]} days running.`],
+    [BORN.homelab, 'Homelab: first commit.'],
+    [BORN.dash, `Stats pulls begin. ${started} more Stream Clipper jobs start running.`],
+    [TODAY, 'Today. First desktop backup counted.'],
+  ].sort((a, b) => a[0] - b[0]);
+})();
+const beatAt = (i) => (BEATS.find((b) => b[0] === i) || [])[1];
+
+// what happened on day i, as [count, words, key]
+function dayEvents(i) {
+  const out = [];
+  for (const id of ['clipper', 'pipeline', 'homelab', 'site']) { const v = GIT[id][i]; if (v) out.push([v, (v === 1 ? 'commit to ' : 'commits to ') + (id === 'site' ? 'this site' : byId[id].label), 'git:' + id]); }
+  for (const [k, s] of Object.entries(SER)) { if (k === 'waiver>youtube') continue; const v = s.vals[i]; if (v) out.push([v, v === 1 ? ONE[s.what] : s.what, k]); }
+  const f = i >= FS ? JOBS.filter((j) => j.days[i - FS] === 'fail') : [];
+  if (f.length) out.push([f.length, (f.length === 1 ? 'job failed' : 'jobs failed') + ' (' + f.map((j) => j.name).join(', ') + ')', 'jobs']);
+  return out;
+}
+const daySentence = (i) => dayEvents(i).map((e) => `<b>${e[0]}</b> ${e[1]}`).join(' · ') || 'Nothing counted.';
+
+function statusOf(id) {
+  const l = D.feed.nodes[id];
+  if (l) {
+    if (STALE) return { s: 'none', word: 'No signal' };
+    if (l.up_days != null) return { s: 'ok', word: `Up ${l.up_days} days · ${D.asOf.slice(0, 10)}` };
+    return l.status === 'ok' ? { s: 'ok', word: `Last ok ${l.last_ok}` } : { s: 'fail', word: `Failed ${l.last_fail}` };
+  }
+  const g = D.status[id]; if (!g) return null;
+  const s = g === 'season' ? (D.season === 'in' ? 'live' : 'off') : g;
+  return { s: s === 'live' ? 'ok' : s, word: { live: 'Live', build: 'Building', off: 'Off season' }[s] };
+}
+
+// pulses for day i: one per real event, at most 6 a wire (DESIGN.md "Live feed"). {edgeKey: [phase 0..1]}
+function pulsesFor(i) {
+  const out = {};
+  if (RM || STALE) return out;
+  for (const [k, s] of Object.entries(SER)) { const n = Math.min(6, s.vals[i] || 0); if (n) out[k] = Array.from({ length: n }, (_, j) => (j + ((k.length * 7) % 10) / 10) / n % 1); }
+  return out;
+}
+
+// ---- small multiples. Every chart shares the same x axis: 36 days, 8 units a day.
+const CW = 288, BW = CW / N;
+const svgWrap = (h, inner, to) => `<svg viewBox="0 0 ${CW} ${h}" aria-hidden="true">${inner}${to < TODAY ? `<line class="ph" x1="${to * BW + BW / 2}" x2="${to * BW + BW / 2}" y1="0" y2="${h}"/>` : ''}<line class="hl" y1="0" y2="${h}"/></svg>`;
+function bars(vals, to = TODAY, h = 28) {
+  const m = Math.max(1, ...vals.map((v) => v || 0)), f = Math.max(0, vals.findIndex((v) => v != null));
+  let s = `<line class="base" x1="${f * BW}" x2="${CW}" y1="${h + 0.5}" y2="${h + 0.5}"/>`;
+  vals.forEach((v, i) => { if (!v) return; const bh = Math.max(2, Math.round((v / m) * h)); s += `<rect class="b${i > to ? ' late' : ''}" x="${i * BW + BW / 2 - 1}" y="${h - bh}" width="2" height="${bh}"/>`; });
+  return svgWrap(h + 2, s, to);
+}
+function fig(label, val, small, svg, read) {
+  return `<figure class="sp" data-r='${JSON.stringify(read).replace(/'/g, '&#39;')}'><figcaption><span class="l">${label}</span><span class="v">${val}<small>${small}</small></span></figcaption>${svg}</figure>`;
+}
+const span = (to) => (to < TODAY ? 'to ' + iso(to) : 'to date');
+const barFig = (label, vals, to, h) => fig(label, tot(vals, to), span(to), bars(vals, to, h), vals.map((v) => (v == null ? 'no data yet' : v)));
+function jobsFig(to) {
+  let s = '';
+  JOBS.forEach((j, r) => {
+    const y = r * 13;
+    s += `<text class="rl" x="0" y="${y + 8}">${j.name}</text>`;
+    j.days.forEach((d, k) => { const i = k + FS, x = i * BW + BW / 2 - 2; if (d === 'none') return; s += `<rect class="${d === 'ok' ? 'b' : 'hol'}${i > to ? ' late' : ''}" x="${d === 'ok' ? x : x + 0.5}" y="${d === 'ok' ? y + 1 : y + 1.5}" width="${d === 'ok' ? 4 : 3}" height="${d === 'ok' ? 8 : 7}"/>`; });
+  });
+  const read = Array.from({ length: N }, (_, i) => { if (i < FS) return 'no data yet'; const ok = JOBS.filter((j) => j.days[i - FS] === 'ok').length, f = JOBS.filter((j) => j.days[i - FS] === 'fail').length; return `${ok} ok` + (f ? ` · ${f} failed` : ''); });
+  const fails = JOBS.reduce((n, j) => n + j.days.filter((d, k) => d === 'fail' && k + FS <= to).length, 0);
+  return fig('Jobs · hollow = failed', fails, 'failed runs', svgWrap(JOBS.length * 13, s, to), read);
+}
+function tapeFig(to) {
+  const g = D.receipts.graded, o = D.receipts.open; let s = '';
+  g.forEach((c, k) => { s += `<circle class="${c[2] ? 'b' : 'hol'}${idx(c[0]) > to ? ' late' : ''}" cx="${4 + k * 13}" cy="5" r="3.5"/>`; });
+  o.forEach((c, k) => { s += `<circle class="dot${idx(c[0]) > to ? ' late' : ''}" cx="${4 + k * 13}" cy="20" r="3.5"/>`; });
+  s += `<text class="rl" x="${CW}" y="8" text-anchor="end">graded</text><text class="rl" x="${CW}" y="23" text-anchor="end">open</text>`;
+  const hits = g.filter((c) => c[2]).length;
+  return `<figure class="sp tape"><figcaption><span class="l">Calls · hollow = miss</span><span class="v">${hits} / ${g.length}<small>right</small></span></figcaption><svg viewBox="0 0 ${CW} 26" aria-hidden="true">${s}</svg></figure>`;
+}
+
+// ---- the inspector: one node (or the whole system) as words + small multiples
+const hop = (id, extra) => `<button class="hop" type="button" data-hop="${id}">${byId[id].label}</button>${extra ? `<span class="hop plain">${extra}</span>` : ''}`;
+function inspect(id, to = TODAY) {
+  const axis = `<div class="axis"><span>${D.start}</span><span>${iso(TODAY)}</span></div>`;
+  if (!id) {
+    const figs = Object.entries(SER).filter(([k]) => k !== 'waiver>youtube').map(([k, s]) => barFig(s.what, s.vals, to, 15)).join('');
+    return `<p class="micro kind">${FEEDLINE}</p><h3>The whole system</h3>
+      <p class="say">${D.nodes.length} parts, ${D.edges.length} wires. ${Object.keys(SER).length} of the wires are counted. Pick anything.</p>
+      <div class="grp">${figs}${axis}</div>`;
+  }
+  const n = byId[id], st = statusOf(id), u = D.units[id] || D.channels[id];
+  let h = `<p class="micro kind">${st ? `<i class="ring ${st.s}"></i>` : ''}${n.kind || (n.type === 'plan' ? 'part · planned' : 'part')}${st ? ' · ' + st.word : ''}</p><h3>${n.label}</h3>`;
+  if (u) h += `<p class="say">${u.say}</p>`;
+  let figs = '';
+  if (GIT[id]) figs += barFig('Commits a day', GIT[id], to);
+  if (id === 'clipper') figs += jobsFig(to);
+  if (id === 'receipts') figs += tapeFig(to);
+  const seen = new Set();
+  for (const e of D.edges) {
+    if (e.from !== id && e.to !== id) continue;
+    const s = SER[ek(e)]; if (!s || seen.has(s.what)) continue;
+    seen.add(s.what); figs += barFig(s.what, s.vals, to);
+  }
+  if (figs) h += `<div class="grp">${figs}${axis}</div>`;
+  const rows = [], pick = (f) => D.edges.filter(f);
+  const add = (dt, es, side) => { if (es.length) rows.push(`<dt>${dt}</dt><dd>${es.map((e) => hop(e[side], e.label && !/runs on/.test(e.label) ? e.label : '')).join('')}</dd>`); };
+  const flow = (e) => ['auto', 'hand', 'plan'].includes(e.style);
+  add('Fed by', pick((e) => e.to === id && flow(e)), 'from'); add('Feeds', pick((e) => e.from === id && flow(e)), 'to');
+  add('Runs on', pick((e) => e.from === id && e.style === 'host'), 'to'); add('Runs here', pick((e) => e.to === id && e.style === 'host'), 'from');
+  add('Checks on', pick((e) => e.from === id && e.style === 'watch'), 'to'); add('Checked by', pick((e) => e.to === id && e.style === 'watch'), 'from');
+  add('Built with', pick((e) => e.from === id && e.style === 'uses'), 'to'); add('Used by', pick((e) => e.to === id && e.style === 'uses'), 'from');
+  if (id === 'clipper') rows.push(`<dt>Tests</dt><dd>${D.snapshot.clipperTests} <span class="hop plain">snapshot ${D.snapshot.date}</span></dd>`);
+  if (WHY[id]) rows.push(`<dt>${WHY[id]}</dt><dd>${iso(BORN[id])}</dd>`);
+  h += `<dl class="sents">${rows.join('')}</dl>`;
+  if (id === 'pipeline' || id === 'desk') h += `<p class="note">No pulses on the workstation’s wires: the server can’t see them.</p>`;
+  if (n.type === 'part' || n.type === 'src' || n.type === 'plan') h += `<p class="note">${n.type === 'plan' ? 'Planned, not running yet.' : 'Date not logged. It arrives with its unit.'}</p>`;
+  return h;
+}
+
+// linked hover: one hairline through every chart in the group, the caption shows that day
+let spOn = null;
+function spHover(e) {
+  const s = e.target.closest ? e.target.closest('.sp:not(.tape) svg') : null;
+  if (spOn && (!s || s.closest('.grp') !== spOn)) { $$('.sp', spOn).forEach((f) => { const v = $('.v', f); if (v.dataset.o != null) { v.innerHTML = v.dataset.o; delete v.dataset.o; } const l = $('.hl', f); l && l.classList.remove('on'); }); spOn = null; }
+  if (!s) return;
+  const r = s.getBoundingClientRect(), i = Math.max(0, Math.min(TODAY, Math.floor(((e.clientX - r.left) / r.width) * N)));
+  spOn = s.closest('.grp') || s.closest('.sp').parentNode;
+  $$('.sp:not(.tape)', spOn).forEach((f) => {
+    const v = $('.v', f), l = $('.hl', f), rd = JSON.parse(f.dataset.r);
+    if (v.dataset.o == null) v.dataset.o = v.innerHTML;
+    v.innerHTML = `${rd[i]}<small>${iso(i)}</small>`;
+    l.setAttribute('x1', i * BW + BW / 2); l.setAttribute('x2', i * BW + BW / 2); l.classList.add('on');
+  });
+}
+addEventListener('pointermove', spHover); addEventListener('pointerdown', spHover);
+
+// ---- the build rail (A and B): commit bars, beats, a native range, Back / Next / Replay
+function mkRail(root, onDay) {
+  root.innerHTML = `<div class="read"><span class="date"></span><span class="beat"></span></div>
+    <div class="ctl"><button class="play" type="button">${RM ? 'Step through' : 'Replay build'}</button><button class="prev" type="button">Back</button><button class="next" type="button">Next</button></div>
+    <div class="strip"><svg aria-hidden="true"></svg><input type="range" min="0" max="${TODAY}" value="${TODAY}" step="1" aria-label="Day on the build rail"><span class="fx"></span></div>
+    <div class="ends"><span>${D.start}</span><span>Commits a day · 3 repos · rings mark the steps</span><span>${iso(TODAY)}</span></div>`;
+  const sv = $('svg', root), rg = $('input', root), strip = $('.strip', root);
+  const c = Array.from({ length: N }, (_, i) => (GIT.clipper[i] || 0) + (GIT.pipeline[i] || 0) + (GIT.homelab[i] || 0)), m = Math.max(...c);
+  let day = TODAY, raf = 0;
+  function draw() {
+    const w = strip.clientWidth, h = strip.clientHeight, bw = w / N, top = h - 10;
+    let s = `<line class="base" x1="0" x2="${w}" y1="${top + 0.5}" y2="${top + 0.5}"/>`;
+    c.forEach((v, i) => { if (v) { const bh = Math.max(2, (v / m) * (top - 2)); s += `<rect class="b${i > day ? ' late' : ''}" x="${i * bw + bw / 2 - 1}" y="${top - bh}" width="2" height="${bh}"/>`; } });
+    BEATS.forEach((b) => { s += `<circle class="bt" cx="${b[0] * bw + bw / 2}" cy="${top + 6}" r="2.5"/>`; });
+    s += `<line class="ph" x1="${day * bw + bw / 2}" x2="${day * bw + bw / 2}" y1="0" y2="${h}"/>`;
+    sv.setAttribute('viewBox', `0 0 ${w} ${h}`); sv.innerHTML = s;
+  }
+  function set(i, silent) {
+    day = Math.max(0, Math.min(TODAY, Math.round(i))); rg.value = day;
+    $('.date', root).innerHTML = `${iso(day)} <span class="micro">· day ${day + 1} of ${N}</span>`;
+    $('.beat', root).innerHTML = beatAt(day) || daySentence(day);
+    rg.setAttribute('aria-valuetext', `${iso(day)}, day ${day + 1} of ${N}. ${beatAt(day) || ''}`);
+    draw(); if (!silent) onDay(day);
+  }
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; $('.play', root).textContent = RM ? 'Step through' : 'Replay build'; };
+  rg.addEventListener('input', () => { stop(); set(+rg.value); });
+  $('.prev', root).onclick = () => { stop(); const b = [...BEATS].reverse().find((b) => b[0] < day); set(b ? b[0] : 0); };
+  $('.next', root).onclick = () => { stop(); const b = BEATS.find((b) => b[0] > day); set(b ? b[0] : TODAY); };
+  $('.play', root).onclick = () => {
+    if (raf) return stop();
+    if (RM) { const b = BEATS.find((b) => b[0] > day); return set(b ? b[0] : BEATS[0][0]); }
+    const t0 = performance.now(), dur = 14000; $('.play', root).textContent = 'Pause';
+    const tick = (t) => { const u = Math.min(1, (t - t0) / dur); set(u * TODAY); if (u < 1) raf = requestAnimationFrame(tick); else stop(); };
+    set(0); raf = requestAnimationFrame(tick);
+  };
+  addEventListener('resize', draw); document.addEventListener('visibilitychange', () => document.hidden && stop());
+  set(TODAY, true);
+  return { set, get day() { return day; }, play: () => $('.play', root).click() };
+}
+
+// ---------- B · The Orrery
+const cv = $('#sky'), ctx = cv.getContext('2d');
+const NS = D.nodes.map((n) => ({ ...n, x: n.pos[0], y: -n.pos[1], z: n.pos[2], c: [n.pos[0], -n.pos[1], n.pos[2]], t: null, al: 0, ta: 1, lb: 0, tl: 0, rel: '', side: '' }));
+const NB = Object.fromEntries(NS.map((n) => [n.id, n]));
+const SKYLAB = new Set([...D.hubs, 'shorts', 'receipts', 'youtube', 'desk']);
+const flow = (e) => ['auto', 'hand', 'plan'].includes(e.style);
+const PEARL = '236,233,226', ACC = '#c9a77c', ACCHI = '#f1ddb9';
+let focus = null, day = TODAY, hover = null, W = 0, H = 0, ox = 0, oy = 0, pulses = {};
+const cam = { c: [0, 0, 0], tc: [0, 0, 0], sc: 1, tsc: 1, yaw: 0.22, pit: 0.14, by: 0.22, bp: 0.14 };
+const ctr = NS.reduce((s, n) => [s[0] + n.x / NS.length, s[1] + n.y / NS.length, s[2] + n.z / NS.length], [0, 0, 0]);
+
+function layout() {
+  const f = focus && NB[focus], ph = PHONE();
+  for (const n of NS) { n.t = [n.x, n.y, n.z]; n.side = ''; n.rel = n.kind; n.ta = BORN[n.id] > day ? 0.07 : f ? 0.09 : n.type === 'part' || n.type === 'plan' ? 0.55 : 1; n.tl = !f && (ph ? D.hubs.includes(n.id) && n.id !== 'tim' : SKYLAB.has(n.id)) && BORN[n.id] <= day ? 1 : 0; }
+  cam.by = f ? 0 : 0.22; cam.bp = f ? 0 : 0.14; cam.tc = f ? [f.x, f.y, f.z] : ctr;
+  const avW = ph ? W : W * 0.6, fit = Math.min(avW, H);
+  cam.tsc = f ? (ph ? Math.min(W / 530, H / 600) : Math.min(avW / 560, H / 640)) : (ph ? W / 720 : fit / 720);
+  if (!f) return;
+  f.ta = 1; f.tl = 1; f.side = 'f'; const st = statusOf(f.id); f.rel = st ? st.word : f.kind;
+  const S = { l: [], r: [], u: [], d: [], p: [] };
+  for (const e of D.edges) {
+    if (e.from !== focus && e.to !== focus) continue;
+    const out = e.from === focus, o = NB[out ? e.to : e.from], ser = SER[ek(e)]; if (o.side) continue;
+    let side, rel;
+    if (flow(e)) { side = out ? 'r' : 'l'; rel = ser ? `${tot(ser.vals, day)} ${ser.what}` : e.style === 'hand' ? e.label : e.style === 'plan' ? 'planned' : out ? 'feeds' : 'feeds it'; }
+    else if (e.style === 'host') { side = out ? 'd' : 'u'; rel = out ? 'runs on' : 'runs here'; }
+    else if (e.style === 'watch') { side = out ? 'r' : 'u'; rel = ser ? `${tot(ser.vals, day)} ${ser.what}` : out ? 'checks on' : 'checks on it'; }
+    else { side = out ? 'p' : 'u'; rel = out ? (o.type === 'plan' ? 'planned' : '') : 'built with it'; }
+    o.side = side; o.rel = rel; S[side].push(o);
+  }
+  const put = (o, a, R) => { o.t = [f.x + R * Math.cos(a), f.y + R * Math.sin(a), f.z]; o.ta = BORN[o.id] > day ? 0.16 : 1; o.tl = ph && o.side === 'p' ? 0 : 1; };
+  const RF = ph ? 150 : 205, stp = ph ? 0.52 : 0.38;
+  const tilt = (n) => Math.min(0.5, 0.17 * (n - 1));
+  S.l.forEach((o, i) => put(o, Math.PI + tilt(S.l.length) + (i - (S.l.length - 1) / 2) * stp, RF));
+  S.r.forEach((o, i) => put(o, -tilt(S.r.length) - (i - (S.r.length - 1) / 2) * stp, RF));
+  S.u.forEach((o, i) => put(o, -Math.PI / 2 + (i - (S.u.length - 1) / 2) * 0.85, 140));
+  S.d.forEach((o, i) => put(o, Math.PI / 2 + (i - (S.d.length - 1) / 2) * 0.8, 92));
+  const gap = S.d.length ? 0.36 : 0.14;
+  S.p.forEach((o, i) => { const j = i >> 1; put(o, Math.PI / 2 + (i % 2 ? -1 : 1) * (gap + j * 0.27), 168 + 40 * (j % 2)); });
+  for (const n of NS) if (!n.side) n.t = [f.x + (n.x - f.x) * 2.6, f.y + (n.y - f.y) * 2.6, f.z + (n.z - f.z) * 2.6];
+}
+function proj(p) {
+  const x = p[0] - cam.c[0], y = p[1] - cam.c[1], z = p[2] - cam.c[2];
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  const cp = Math.cos(cam.pit), sp = Math.sin(cam.pit), y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, k = 1100 / (1100 + z2);
+  return [ox + x1 * k * cam.sc, oy + y1 * k * cam.sc, k];
+}
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(), rail = $('#rail').offsetHeight, ph = PHONE();
+  W = r.width; H = ph ? r.height : r.height - rail; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  ox = ph ? W / 2 : W * 0.655; oy = H / 2 + (ph ? 0 : 6); layout();
+}
+const pearl = (a) => `rgba(${PEARL},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+function text(s, x, y, font, color, align, ls) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.letterSpacing = ls || '0px'; ctx.fillText(s, x, y); }
+let last = 0, T = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (!RM) T += dt;
+  const k = RM ? 1 : 1 - Math.exp(-dt * 3.6), ka = RM ? 1 : 1 - Math.exp(-dt * 5);
+  const sp = PHONE() ? 0.55 : 1, dr = focus ? 0.35 : 1;
+  cam.yaw += (cam.by + (RM ? 0 : 0.11 * dr * Math.sin((T * sp * 6.2832) / 70)) - cam.yaw) * k; cam.pit += (cam.bp + (RM ? 0 : 0.045 * dr * Math.sin((T * sp * 6.2832) / 54)) - cam.pit) * k;
+  cam.sc += (cam.tsc - cam.sc) * k; for (let i = 0; i < 3; i++) cam.c[i] += (cam.tc[i] - cam.c[i]) * k;
+  for (const n of NS) { for (let i = 0; i < 3; i++) n.c[i] += (n.t[i] - n.c[i]) * k; n.al += (n.ta - n.al) * ka; n.lb += ((n.tl || (hover === n.id ? 1 : 0)) - n.lb) * ka; n.p = proj(n.c); }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // wires
+  for (const e of D.edges) {
+    const a = NB[e.from], b = NB[e.to], al = Math.min(a.al, b.al), on = focus && (e.from === focus || e.to === focus) && al > 0.5;
+    const base = { auto: 0.42, hand: 0.42, plan: 0.3, watch: 0.5, host: 0.2, uses: 0.11 }[e.style];
+    ctx.beginPath(); ctx.moveTo(a.p[0], a.p[1]); ctx.lineTo(b.p[0], b.p[1]);
+    ctx.setLineDash(e.style === 'hand' ? [6, 5] : e.style === 'plan' ? [2, 6] : e.style === 'watch' ? [0.1, 5] : []); ctx.lineCap = e.style === 'watch' ? 'round' : 'butt';
+    ctx.lineWidth = e.style === 'watch' ? 1.4 : e.style === 'uses' ? 0.8 : 1;
+    if (on) { ctx.strokeStyle = ACC; ctx.globalAlpha = e.style === 'uses' ? 0.55 : e.style === 'host' ? 0.7 : 1; } else { ctx.strokeStyle = pearl(base * al * (focus ? 0.5 : 1)); ctx.globalAlpha = 1; }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.setLineDash([]);
+  // pulses: the playhead day's real events
+  for (const [key, phs] of Object.entries(pulses)) {
+    const [f, t] = key.split('>'), a = NB[f], b = NB[t]; if (Math.min(a.al, b.al) < 0.5 || BORN[f] > day || BORN[t] > day) continue;
+    const e = D.edges.find((e) => ek(e) === key), watch = e.style === 'watch', dur = (watch ? 5.5 : 3.2) / 10, on = focus && (f === focus || t === focus);
+    for (const p0 of phs) { let u = ((((T * (PHONE() ? 0.55 : 1)) / 10 - p0) % 1) + 1) % 1; if (u > dur) continue; u /= dur; if (watch) u = 1 - u;
+      ctx.beginPath(); ctx.arc(a.p[0] + (b.p[0] - a.p[0]) * u, a.p[1] + (b.p[1] - a.p[1]) * u, 1.9, 0, 6.2832); ctx.fillStyle = on ? ACCHI : pearl(focus ? 0.3 : 0.9); ctx.fill(); }
+  }
+  // receipts: the calls as moons, in the order they were made
+  const rc = NB.receipts;
+  if (rc.al > 0.5) {
+    const g = D.receipts.graded, o = D.receipts.open, all = [...g, ...o], big = focus === 'receipts', R = (big ? 62 : 21) * cam.sc * rc.p[2], rr = big ? 3.2 : 1.4;
+    all.forEach((c, i) => { if (idx(c[0]) > day) return; const a = -1.5708 + (i / all.length) * 6.2832 + (RM ? 0 : T * 0.02), x = rc.p[0] + R * Math.cos(a), y = rc.p[1] + R * Math.sin(a);
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.2832); ctx.lineWidth = 1;
+      if (i >= g.length) { ctx.setLineDash([1, 2]); ctx.strokeStyle = pearl(0.5); ctx.stroke(); ctx.setLineDash([]); }
+      else if (c[2]) { ctx.fillStyle = pearl(0.95); ctx.fill(); if (big) { ctx.beginPath(); ctx.arc(x, y, rr + 3, 0, 6.2832); ctx.strokeStyle = ACC; ctx.stroke(); } }
+      else { ctx.strokeStyle = pearl(0.8); ctx.stroke(); }
+      if (big && (i === 0 || i === g.length - 1)) text(i === 0 ? 'FIRST CALL' : 'LATEST GRADED', x + Math.cos(a) * 12, y + Math.sin(a) * 12 + 3, '500 9px Jura', pearl(0.55), Math.cos(a) > 0 ? 'left' : 'right', '1.6px'); });
+  }
+  // stars
+  const ph = PHONE();
+  for (const n of NS) {
+    const [x, y] = n.p, a = n.al, isF = n.id === focus, part = n.type === 'part' || n.type === 'plan', st = statusOf(n.id), r = (part ? 2 : 3) * (isF ? 1.25 : 1);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+    if (n.type === 'plan') { ctx.strokeStyle = pearl(a); ctx.lineWidth = 1; ctx.stroke(); } else { ctx.fillStyle = pearl(a); ctx.fill(); }
+    if ((st || n.type === 'op') && a > 0.3) {
+      const R = isF ? 11 : 8; ctx.lineWidth = 1; ctx.strokeStyle = isF ? ACC : pearl(0.55 * a);
+      if (isF) { ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.globalAlpha = 0.12; ctx.lineWidth = 3.5; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1; }
+      ctx.beginPath();
+      if (st && st.s === 'build') { const q = RM ? 0 : T * 0.45; ctx.arc(x, y, R, q, q + 4.7); } else ctx.arc(x, y, R, 0, 6.2832);
+      if (st && st.s === 'off') ctx.setLineDash([2, 4]); if (st && st.s === 'none') ctx.strokeStyle = pearl(0.3);
+      ctx.stroke(); ctx.setLineDash([]);
+      if (st && st.s === 'ok' && !RM && !D.feed.nodes[n.id]?.idle) { const u = (((T * 0.22 + n.x * 0.01) % 1) + 1) % 1; ctx.beginPath(); ctx.arc(x, y, R + u * 13, 0, 6.2832); ctx.strokeStyle = pearl(0.22 * a * (1 - u) * (1 - u)); ctx.stroke(); }
+    } else if (isF) { ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.strokeStyle = ACC; ctx.lineWidth = 1; ctx.stroke(); }
+    const la = n.lb * Math.max(a, hover === n.id ? 0.9 : 0); if (la < 0.03) continue;
+    let tx = x + (n.id === 'receipts' ? 21 * cam.sc + 12 : 13), ty = y + 4, al = 'left', ky = 15;
+    if (!focus && ph && x > W * 0.7) { tx = x + 6; ty = y - 14; al = 'right'; }
+    if (focus && n.side) {
+      if (isF && n.id === 'receipts') { tx = x; ty = y + 62 * cam.sc + 46; al = 'center'; ky = 14; }
+      else if (isF) { tx = x + 15; ty = y - 16; ky = -15; }
+      else if (ph && (n.side === 'l' || n.side === 'r')) { tx = x; ty = y - 27; al = 'center'; ky = 13; }
+      else if (n.side === 'u') { tx = x; ty = y - 30; al = 'center'; ky = 13; }
+      else if (ph || n.side === 'd' || n.side === 'p') { tx = x; ty = y + 21; al = 'center'; ky = 13; }
+      else if (n.side === 'l') { tx = x - 14; al = 'right'; }
+    }
+    text(n.label, tx, ty, `500 ${part && !isF ? 11.5 : 13}px "Saira Numerals", Jura, sans-serif`, pearl(la), al, '0.2px');
+    const rel = focus && n.side ? n.rel : hover === n.id || (!focus && !ph) ? n.kind : '';
+    if (rel) text(rel.toUpperCase(), tx, ty + ky, '500 10px "Saira Numerals", Jura, sans-serif', `rgba(133,131,125,${la.toFixed(2)})`, al, '1.8px');
+  }
+  ctx.letterSpacing = '0px';
+  if (!document.hidden && !RM) requestAnimationFrame(frame); else running = false;
+}
+let running = false;
+const kick = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
+function panel() {
+  const starts = ['clipper', 'pipeline', 'homelab', 'receipts', 'waiver', 'phluu', 'tim'].map((id) => hop(id)).join('');
+  $('#insp').innerHTML = focus ? `<button class="back all" type="button" data-all>Whole sky</button>` + inspect(focus, day)
+    : `<div class="start"><span class="micro">Start with</span>${starts}</div>` + inspect(null, day) + `<ul class="legend l2"><li><i></i>runs on its own</li><li><i class="hand"></i>by hand</li><li><i class="watch"></i>checks in on a timer</li><li><i class="dot"></i>call that hit</li><li><i class="hol"></i>call that missed</li></ul>`;
+}
+function setFocus(id, scroll) {
+  focus = id && NB[id] ? id : null;
+  history.replaceState(null, '', focus ? '#' + focus : location.pathname + location.search);
+  layout(); panel(); pulses = pulsesFor(day); if (RM) kick();
+  if (scroll) scrollTo({ top: PHONE() ? $('#insp').offsetTop - cv.offsetHeight - 20 : 0, behavior: RM ? 'auto' : 'smooth' });
+}
+function pick(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = PHONE() ? 40 : 30;
+  for (const n of NS) { if (n.al < 0.3) continue; const d = Math.hypot(n.p[0] - x, n.p[1] - y); if (d < bd) { bd = d; best = n.id; } }
+  return best;
+}
+cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; hover = pick(e); cv.style.cursor = hover ? 'pointer' : 'default'; if (RM) kick(); });
+cv.addEventListener('pointerleave', () => (hover = null));
+cv.addEventListener('click', (e) => { const id = pick(e); if (id) setFocus(id === focus ? null : id); else if (focus) setFocus(null); });
+document.addEventListener('click', (e) => { const h = e.target.closest('[data-hop]'); if (h) setFocus(h.dataset.hop, true); if (e.target.closest('[data-all]')) setFocus(null); });
+document.addEventListener('keydown', (e) => e.key === 'Escape' && focus && setFocus(null));
+const rail = mkRail($('#rail'), (d) => { day = d; layout(); panel(); pulses = pulsesFor(day); if (RM) kick(); });
+addEventListener('resize', () => { size(); kick(); });
+document.addEventListener('visibilitychange', () => !document.hidden && kick());
+size(); panel(); pulses = pulsesFor(day);
+for (const n of NS) { n.al = n.ta; n.lb = n.tl; } cam.c = [...cam.tc]; cam.sc = cam.tsc;
+if (location.hash && NB[location.hash.slice(1)]) setFocus(location.hash.slice(1));
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(kick); kick();
+</script>
+</body>
+</html>
