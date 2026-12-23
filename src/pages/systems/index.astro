@@ -48,6 +48,7 @@ const n = (i: number) => String(i).padStart(2, '0');
         {g.units.map((u) => (
           <Unit id={u.id} title={u.name} say={u.say} specs={u.rows}>
             {u.status && <p slot="before" class="handle"><span class:list={['state', 'first', u.status]}>{WORD[u.status]}</span></p>}
+            {u.id === 'receipts' && <div class="links more"><a href="/receipts/">See every call</a></div>}
           </Unit>
         ))}
       </section>
@@ -59,6 +60,7 @@ const n = (i: number) => String(i).padStart(2, '0');
 
 <style is:global>
   .page .state.first { margin-left: 0; }
+  .page .more { margin-top: 1.3rem; }
   .page .group > div + div, .page .group > .unit + .unit { margin-top: 4.6rem; }
   @media (max-width: 860px) {
     .page .group > div + div, .page .group > .unit + .unit { margin-top: 3.4rem; }

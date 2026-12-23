@@ -147,7 +147,7 @@ export function getLinks(id: string) {
 // Plain words for each kind of call, and what makes it a hit (the grading rules of the receipts file).
 export const CALL: Record<CallCategory, { word: string; hit: string }> = {
   start: { word: 'Start', hit: 'Hit if he scores like a starter that week.' },
-  sit: { word: 'Sit', hit: 'Hit if he doesn’t.' },
+  sit: { word: 'Sit', hit: 'Hit if he doesn’t score like a starter that week.' },
   add: { word: 'Pick up', hit: 'Grab him off waivers. Hit if he keeps getting the ball for three weeks.' },
   stash: { word: 'Stash', hit: 'Grab him now for later. Hit if he keeps getting the ball for three weeks.' },
   fake_breakout: { word: 'Fake breakout', hit: 'His points jumped but his touches didn’t. Hit if he cools off.' },
