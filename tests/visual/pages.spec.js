@@ -13,6 +13,7 @@ export const PAGES = [
   { name: 'home', path: '/', expectTitle: 'Tim Creekmore — phluu\\., The Waiver Lab' },
   { name: 'systems', path: '/systems/', expectTitle: 'Systems — Tim Creekmore' },
   { name: 'resume', path: '/resume/', expectTitle: 'Timothy Creekmore Resume' },
+  { name: '404', path: '/404.html', expectTitle: 'Not found — Tim Creekmore' },
 ];
 
 for (const p of PAGES) {

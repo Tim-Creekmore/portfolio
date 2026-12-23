@@ -1,0 +1,22 @@
+---
+// GitHub Pages serves this for any unknown path. No sky (DESIGN.md "Other pages").
+import Layout from '../layouts/Layout.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { getSite } from '../lib/site';
+const site = getSite();
+---
+<Layout title="Not found — Tim Creekmore" description="This page isn't here." noindex>
+  <main id="main" class="page">
+    <header>
+      <a class="back" href="/">Tim Creekmore</a>
+      <h2><b>404</b>Not found</h2>
+      <h1>Nothing is wired to this address.</h1>
+      <p class="pitch">It may have moved when the site was rebuilt. Everything that’s left is linked below.</p>
+    </header>
+    <SiteFooter links={site.links} home />
+  </main>
+</Layout>
+<style>
+  h1 { max-width: 12em; }
+  h2 { margin-bottom: 2.2rem; }
+</style>
