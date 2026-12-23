@@ -1,0 +1,130 @@
+---
+// Every Waiver Lab call by name: the record, then the open calls, then the graded ones in call order.
+// No sky (DESIGN.md "Other pages"). NFL players are named here and only here (DESIGN.md "Truth rules").
+import Layout from '../../layouts/Layout.astro';
+import Tally from '../../components/Tally.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { getSite, getReceipts } from '../../lib/site';
+
+const site = getSite();
+const r = getReceipts();
+const off = site.season === 'off';
+const graded = r.graded.length;
+const WORD = { hit: 'Hit', miss: 'Miss', open: 'Open' } as const;
+type Row = (typeof r.graded)[number] | (typeof r.open)[number];
+const lists: { id: string; num: string; label: string; say: string; rows: Row[] }[] = [
+  {
+    id: 'open',
+    num: '02',
+    label: 'Open',
+    say: `Logged before the games, not graded yet. Each one is graded after its last week is played.`,
+    rows: r.open,
+  },
+  {
+    id: 'graded',
+    num: '03',
+    label: 'Graded',
+    say: 'In the order I made them, the same order as the moons on the home page.',
+    rows: r.graded,
+  },
+];
+---
+<Layout
+  title="Receipts — Tim Creekmore"
+  description="Every fantasy football call The Waiver Lab has made, with the date it was made, graded hit or miss. Misses stay."
+>
+  <main id="main" class="page">
+    <header>
+      <a class="back" href="/">Tim Creekmore</a>
+      <h1>Receipts</h1>
+      <p class="pitch">Every call I make on The Waiver Lab is logged before the games, then graded after. Misses stay.</p>
+    </header>
+
+    <section class="group" aria-labelledby="g-record">
+      <h2 id="g-record"><b>01</b>Record</h2>
+      <Tally right={r.hits} graded={graded} />
+      <p class="cap">{r.hits} of {graded} right{off ? '. Final record.' : ' so far.'} That’s {r.rate}%.</p>
+      <p class="handle">Snapshot {r.date} · not live<br />Graded through week {r.throughWeek}<br />{r.open.length} calls still open</p>
+
+      <ul class="kinds" aria-label="Record by kind of call">
+        {r.kinds.map((k) => (
+          <li>
+            <span class="k">{k.word}</span>
+            <span class="n">{k.n ? <>{k.hits} / <b>{k.n}</b></> : `${k.open} open`}</span>
+            <p>{k.hit}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="note">{r.notOnYouTube} of the {graded} graded calls never made it into a YouTube video. They count the same.</p>
+    </section>
+
+    {lists.map((l) => (
+      <section class="group" id={l.id} aria-labelledby={`g-${l.id}`}>
+        <h2 id={`g-${l.id}`}><b>{l.num}</b>{l.label}</h2>
+        <p class="say">{l.say}</p>
+        <ol class="calls">
+          {l.rows.map((c) => (
+            <li class:list={['call', c.result]}>
+              <span class="made"><span class="lbl">Made </span><span class="d">{c.made}</span></span>
+              <span class="who"><span class="name">{c.name}</span> <span class="tp">{c.team} · {c.position}</span></span>
+              <span class="what">
+                <span class="c">{c.call}</span> <span class="wk">{c.weeks}</span>
+                {!c.youtube && <> <span class="noyt">Not on YouTube</span></>}
+              </span>
+              <span class="res"><i aria-hidden="true"></i>{WORD[c.result]}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+
+    <SiteFooter links={site.links} home note={`Snapshot ${r.date} · not live`} />
+  </main>
+</Layout>
+
+<style>
+  .cap { margin-top: 2.4rem; font: 400 1.1875rem/1.45 var(--font-display); color: var(--ink); max-width: 17em; }
+  .handle { line-height: 1.9; }
+
+  /* the record by kind of call: word, hits / graded, what makes it a hit */
+  .kinds { list-style: none; margin-top: 3.4rem; font-size: 1.0625rem; }
+  .kinds li { display: grid; grid-template-columns: 8.5rem 4.6rem 1fr; column-gap: 1.3rem; align-items: baseline; padding: 1rem 0; border-top: 1px solid var(--line); }
+  .kinds li:last-child { border-bottom: 1px solid var(--line); }
+  .k, .n { font: 400 1rem/1.5rem var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
+  .n { color: var(--ink-faint); white-space: nowrap; }
+  .n b { font-weight: 400; color: var(--ink); }
+  .kinds p { font-size: 1.0625rem; line-height: 1.5; }
+  .note { margin-top: 2.2rem; max-width: 25em; }
+
+  /* one call per row: date made, player, call and its weeks, result. No table, so phones reflow. */
+  .calls { list-style: none; margin: 2.4rem 0 0; padding: 0; }
+  .call { display: grid; grid-template-columns: 6.6rem 1fr 9.5rem 4.2rem; column-gap: 1.3rem; align-items: start; padding: 1.1rem 0; border-top: 1px solid var(--line); font-size: 1.0625rem; }
+  .call:last-child { border-bottom: 1px solid var(--line); }
+  .made, .who, .what { display: flex; flex-direction: column; gap: 0.3rem; }
+  .lbl, .tp, .wk, .noyt, .res { font: 500 0.6875rem/1.5rem var(--font-display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-faint); }
+  .lbl, .tp, .wk, .noyt { line-height: 1; }
+  .made { flex-direction: column-reverse; justify-content: flex-end; }
+  .d { font: 400 1rem/1.5rem var(--font-display); letter-spacing: 0.02em; color: var(--ink-muted); }
+  .name, .c { font: 400 1rem/1.5rem var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
+  .res { display: flex; align-items: center; gap: 0.9em; color: var(--ink); justify-self: end; }
+
+  /* the result mark echoes the moons: hit = solid, miss = hollow; open = dotted (waiting on the games) */
+  .res i { display: block; flex: none; width: 0.8em; height: 0.8em; border: 1px solid var(--ink); border-radius: 50%; }
+  .hit .res i { background: var(--ink); }
+  .open .res { color: var(--ink-faint); }
+  .open .res i { border-style: dotted; border-color: var(--ink-faint); }
+
+  @media (max-width: 860px) {
+    .cap { font-size: 1.125rem; }
+    .kinds { margin-top: 2.4rem; }
+    .kinds li { grid-template-columns: 1fr auto; row-gap: 0.3rem; }
+    .kinds p { grid-column: 1 / -1; color: var(--ink-muted); }
+
+    .call { grid-template-columns: 1fr auto; grid-template-areas: "who res" "what what" "made made"; row-gap: 0.55rem; padding: 1rem 0; }
+    .who { grid-area: who; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.8rem; row-gap: 0.2rem; }
+    .what { grid-area: what; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.8rem; row-gap: 0.4rem; }
+    .made { grid-area: made; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 0.8rem; }
+    .res { grid-area: res; align-self: start; }
+    .d { font: 500 0.6875rem/1 var(--font-display); letter-spacing: 0.24em; color: var(--ink-faint); }
+  }
+</style>

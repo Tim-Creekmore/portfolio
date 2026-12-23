@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const STREAM_CLIPPER = 'https://tim-creekmore.github.io/stream-clipper/';
 const STREAM_CLIPPER_PRIVACY = 'https://tim-creekmore.github.io/stream-clipper/privacy.html';
-const PAGES = ['/', '/systems/', '/resume/', '/404.html'];
+const PAGES = ['/', '/systems/', '/receipts/', '/resume/', '/404.html'];
 
 // Old URLs: Astro redirect stubs and the hand-written ones in public/. Each must answer 200 with an
 // instant meta refresh to the homepage.
@@ -27,7 +27,7 @@ test('an old note lands on the homepage in a browser', async ({ page }) => {
 
 test('sitemap lists the live pages and none of the retired ones', async ({ request }) => {
   const xml = await (await request.get('/sitemap-0.xml')).text();
-  for (const p of ['/', '/systems/', '/resume/']) expect(xml).toContain(`<loc>https://www.timothycreekmore.com${p}</loc>`);
+  for (const p of ['/', '/systems/', '/receipts/', '/resume/']) expect(xml).toContain(`<loc>https://www.timothycreekmore.com${p}</loc>`);
   expect(xml).not.toMatch(/\/(game|notes|404)/);
 });
 
@@ -39,7 +39,7 @@ test('404 page has a way home', async ({ request, page }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
 });
 
-for (const path of ['/', '/systems/', '/404.html']) {
+for (const path of ['/', '/systems/', '/receipts/', '/404.html']) {
   test(`Stream Clipper and its privacy page are linked from ${path}`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator(`a[href="${STREAM_CLIPPER}"]`)).toHaveCount(1);
@@ -57,6 +57,29 @@ for (const path of PAGES) {
     });
     await page.goto(path, { waitUntil: 'networkidle' });
     expect(foreign).toEqual([]);
+  });
+}
+
+// /receipts is reachable: "See every call" from the homepage's receipts section and /systems' ledger, and
+// a Receipts link in every footer.
+test('the homepage receipts section links to every call', async ({ page }) => {
+  await page.goto('/');
+  const link = page.locator('#receipts a[href="/receipts/"]');
+  await expect(link).toHaveText('See every call');
+  await link.click();
+  await page.waitForURL((u) => u.pathname === '/receipts/');
+  await expect(page.locator('h1')).toHaveText('Receipts');
+});
+
+test('/systems links the receipts ledger to every call', async ({ page }) => {
+  await page.goto('/systems/');
+  await expect(page.locator('#receipts a[href="/receipts/"]')).toHaveText('See every call');
+});
+
+for (const path of PAGES.filter((p) => p !== '/resume/')) {
+  test(`footer links to /receipts/ on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('footer a[href="/receipts/"]')).toHaveText('Receipts');
   });
 }
 
