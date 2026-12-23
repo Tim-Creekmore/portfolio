@@ -4,9 +4,10 @@
   "private": true,
   "description": "Tim Creekmore's site: phluu., The Waiver Lab, and a living map of the machines behind them.",
   "scripts": {
-    "build": "astro build && npm run check:links",
+    "build": "astro build && npm run check:links && npm run check:privacy",
     "build:resume": "node scripts/build-resume.mjs",
     "check:links": "node scripts/check-links.mjs",
+    "check:privacy": "node scripts/check-privacy.mjs",
     "serve:dist": "node scripts/static-server.mjs dist 3000",
     "visual": "playwright test",
     "audit:lighthouse": "npx lighthouse http://localhost:3000 --only-categories=performance,accessibility,best-practices,seo",

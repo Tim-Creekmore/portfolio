@@ -1,46 +1,33 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Build first (`npm run build`), then `npm run visual`. The suite serves dist/ itself on port 3000
+// (or reuses a server already there); set BASE_URL to test something else.
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+
 export default defineConfig({
   testDir: './tests/visual',
   snapshotDir: './tests/visual/__snapshots__',
+  // One baseline per page per viewport, shared by every spec that takes it: the no-JS test compares
+  // against the same home baseline as the JS-on test, which proves JS adds nothing needed to read it.
+  snapshotPathTemplate: '{snapshotDir}/{arg}-{projectName}-{platform}{ext}',
   fullyParallel: true,
   reporter: 'list',
+  webServer: process.env.BASE_URL
+    ? undefined
+    : { command: 'node scripts/static-server.mjs dist 3000', url: 'http://localhost:3000/', reuseExistingServer: true },
   use: {
-    // There is no `webServer` block: this suite expects a server already
-    // running at baseURL. Build, then `npm run serve:dist`, then `npm run
-    // visual`. See the "Visual regression suite" section of README.md.
-    baseURL: process.env.BASE_URL || 'http://localhost:3000',
-    // Emulates `prefers-reduced-motion: reduce` for CSS media queries, which
-    // is what the site's own reduced-motion rule keys off. Note this does not
-    // change what `window.matchMedia` reports to page scripts (verified on
-    // Playwright 1.62.1) — no current page script asks, so nothing depends on
-    // it, but a future one would need its own handling.
-    reducedMotion: 'reduce',
+    baseURL: BASE_URL,
+    // prefers-reduced-motion: reduce, so the sky draws one still frame and baselines are stable.
+    // It has to go in contextOptions: a bare `reducedMotion` under `use` is silently ignored by the
+    // test runner (the old suite's setting never took effect). motion.spec.js turns it off where needed.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   expect: {
-    // Default 5000ms is too tight for full-page screenshots (some pages
-    // exceed 2MB) under this machine's default 8-worker fullyParallel
-    // concurrency: screenshots were observed timing out mid-capture with
-    // no pixel diff (no -actual.png/-diff.png produced, only the
-    // baseline), i.e. resource contention, not visual non-determinism.
-    // Widened for headroom rather than reducing parallelism, since every
-    // later task re-runs this same suite.
+    // Full-page screenshots under 8 parallel workers can take longer than the 5 s default.
     timeout: 15000,
-    // Zero tolerance, deliberately. During the migration a loose threshold
-    // masked a real regression: a navigation bar covering 7% of the pixels
-    // passed as unchanged. Zero is achievable because the site ships no
-    // animation and no live background — the Vanta.NET/WebGL hero that once
-    // forced a loose threshold was deleted in the redesign.
-    //
-    // The cost of zero tolerance is that it also catches nondeterminism, and
-    // reads it as a regression. Treat an unexplained failure as a real
-    // question about the page, not as a threshold that needs loosening: the
-    // home page's Field Notes list once reordered between builds because
-    // every note shared a pubDate and the sort had no tiebreak, and this
-    // suite is what surfaced it. Caveat: a static baseline compared against a
-    // differently-built Astro output can surface sub-pixel dithering, but
-    // same-build runs are deterministic. Before loosening, re-verify with
-    // repeated identical runs.
+    // Zero tolerance, deliberately: a loose threshold once let a real regression through. Zero works
+    // because the build reads only the committed snapshot in src/data/ and the sky canvas is masked in
+    // full-page baselines. Treat an unexplained diff as a question about the page, not the threshold.
     toHaveScreenshot: {
       threshold: 0,
       maxDiffPixelRatio: 0,
@@ -53,7 +40,9 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
+      // Viewport-independent checks (smoke, layout, motion) run once, in the desktop project.
       name: 'mobile',
+      testMatch: /(pages|nojs|static-server)\.spec\.js/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: false },
     },
   ],
