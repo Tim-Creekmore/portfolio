@@ -1,5 +1,4 @@
 import { defineConfig } from 'astro/config';
-import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
 // Pages retired in MK-II. GitHub Pages can't send a 301, so Astro writes an instant meta-refresh page
@@ -13,7 +12,6 @@ export default defineConfig({
   build: { inlineStylesheets: 'always' },
   redirects: Object.fromEntries(RETIRED.map((from) => [from, '/'])),
   integrations: [
-    mdx(),
     sitemap({ filter: (url) => !/\/(game|notes)(\/|$)/.test(new URL(url).pathname) && !/\/404\/?$/.test(url) }),
   ],
 });
