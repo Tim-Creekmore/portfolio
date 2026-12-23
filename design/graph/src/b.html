@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Orrery — Tim Creekmore (mockup B)</title>
+<style>
+/*@css*/
+#sky { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; cursor: default; }
+.scrim { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(90deg, #000 0, #000 24%, transparent 46%); }
+main { position: relative; pointer-events: none; padding: 3rem var(--gutter) 13rem; width: calc(min(25rem, 32vw) + var(--gutter) * 2); box-sizing: border-box; }
+main > * { pointer-events: auto; }
+header .back { margin-bottom: 1.6rem; }
+header { margin-bottom: 3rem; }
+#insp .all { margin-bottom: 2.2rem; }
+.start { margin: 0 0 2.6rem; } .start .micro { display: block; margin-bottom: .5rem; }
+.insp > .legend, .legend.l2 { margin-top: 2.2rem; }
+.cap { margin-top: 3.4rem; }
+@media (max-width: 860px) {
+  #sky { height: 44svh; z-index: 3; background: #000; border-bottom: 1px solid var(--line); }
+  .scrim { display: none; }
+  main { width: 100%; padding: calc(44svh + 2rem) var(--gutter) 14rem; }
+  header { margin-bottom: 2.2rem; } header .back { margin-bottom: 1rem; }
+  .start { margin-bottom: 2.2rem; }
+}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="scrim"></div>
+<main>
+  <header>
+    <a class="back" href="/">Tim Creekmore</a>
+    <h1>The Orrery</h1>
+    <p class="pitch">Touch a star. The sky rearranges around it.</p>
+  </header>
+  <div class="insp" id="insp" aria-live="polite"></div>
+  <p class="cap"><b>B · The Orrery.</b> Signature move: the homepage sky, but when you pick a star it moves to the centre and position starts to mean something. Left feeds it, right is what it feeds, below is what it stands on, above is what leans on it.</p>
+</main>
+<div class="rail" id="rail"></div>
+<script>
+/*@data*/
+/*@lib*/
+// ---------- B · The Orrery
+const cv = $('#sky'), ctx = cv.getContext('2d');
+const NS = D.nodes.map((n) => ({ ...n, x: n.pos[0], y: -n.pos[1], z: n.pos[2], c: [n.pos[0], -n.pos[1], n.pos[2]], t: null, al: 0, ta: 1, lb: 0, tl: 0, rel: '', side: '' }));
+const NB = Object.fromEntries(NS.map((n) => [n.id, n]));
+const SKYLAB = new Set([...D.hubs, 'shorts', 'receipts', 'youtube', 'desk']);
+const flow = (e) => ['auto', 'hand', 'plan'].includes(e.style);
+const PEARL = '236,233,226', ACC = '#c9a77c', ACCHI = '#f1ddb9';
+let focus = null, day = TODAY, hover = null, W = 0, H = 0, ox = 0, oy = 0, pulses = {};
+const cam = { c: [0, 0, 0], tc: [0, 0, 0], sc: 1, tsc: 1, yaw: 0.22, pit: 0.14, by: 0.22, bp: 0.14 };
+const ctr = NS.reduce((s, n) => [s[0] + n.x / NS.length, s[1] + n.y / NS.length, s[2] + n.z / NS.length], [0, 0, 0]);
+
+function layout() {
+  const f = focus && NB[focus], ph = PHONE();
+  for (const n of NS) { n.t = [n.x, n.y, n.z]; n.side = ''; n.rel = n.kind; n.ta = BORN[n.id] > day ? 0.07 : f ? 0.09 : n.type === 'part' || n.type === 'plan' ? 0.55 : 1; n.tl = !f && (ph ? D.hubs.includes(n.id) && n.id !== 'tim' : SKYLAB.has(n.id)) && BORN[n.id] <= day ? 1 : 0; }
+  cam.by = f ? 0 : 0.22; cam.bp = f ? 0 : 0.14; cam.tc = f ? [f.x, f.y, f.z] : ctr;
+  const avW = ph ? W : W * 0.6, fit = Math.min(avW, H);
+  cam.tsc = f ? (ph ? Math.min(W / 530, H / 600) : Math.min(avW / 560, H / 640)) : (ph ? W / 720 : fit / 720);
+  if (!f) return;
+  f.ta = 1; f.tl = 1; f.side = 'f'; const st = statusOf(f.id); f.rel = st ? st.word : f.kind;
+  const S = { l: [], r: [], u: [], d: [], p: [] };
+  for (const e of D.edges) {
+    if (e.from !== focus && e.to !== focus) continue;
+    const out = e.from === focus, o = NB[out ? e.to : e.from], ser = SER[ek(e)]; if (o.side) continue;
+    let side, rel;
+    if (flow(e)) { side = out ? 'r' : 'l'; rel = ser ? `${tot(ser.vals, day)} ${ser.what}` : e.style === 'hand' ? e.label : e.style === 'plan' ? 'planned' : out ? 'feeds' : 'feeds it'; }
+    else if (e.style === 'host') { side = out ? 'd' : 'u'; rel = out ? 'runs on' : 'runs here'; }
+    else if (e.style === 'watch') { side = out ? 'r' : 'u'; rel = ser ? `${tot(ser.vals, day)} ${ser.what}` : out ? 'checks on' : 'checks on it'; }
+    else { side = out ? 'p' : 'u'; rel = out ? (o.type === 'plan' ? 'planned' : '') : 'built with it'; }
+    o.side = side; o.rel = rel; S[side].push(o);
+  }
+  const put = (o, a, R) => { o.t = [f.x + R * Math.cos(a), f.y + R * Math.sin(a), f.z]; o.ta = BORN[o.id] > day ? 0.16 : 1; o.tl = ph && o.side === 'p' ? 0 : 1; };
+  const RF = ph ? 150 : 205, stp = ph ? 0.52 : 0.38;
+  const tilt = (n) => Math.min(0.5, 0.17 * (n - 1));
+  S.l.forEach((o, i) => put(o, Math.PI + tilt(S.l.length) + (i - (S.l.length - 1) / 2) * stp, RF));
+  S.r.forEach((o, i) => put(o, -tilt(S.r.length) - (i - (S.r.length - 1) / 2) * stp, RF));
+  S.u.forEach((o, i) => put(o, -Math.PI / 2 + (i - (S.u.length - 1) / 2) * 0.85, 140));
+  S.d.forEach((o, i) => put(o, Math.PI / 2 + (i - (S.d.length - 1) / 2) * 0.8, 92));
+  const gap = S.d.length ? 0.36 : 0.14;
+  S.p.forEach((o, i) => { const j = i >> 1; put(o, Math.PI / 2 + (i % 2 ? -1 : 1) * (gap + j * 0.27), 168 + 40 * (j % 2)); });
+  for (const n of NS) if (!n.side) n.t = [f.x + (n.x - f.x) * 2.6, f.y + (n.y - f.y) * 2.6, f.z + (n.z - f.z) * 2.6];
+}
+function proj(p) {
+  const x = p[0] - cam.c[0], y = p[1] - cam.c[1], z = p[2] - cam.c[2];
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  const cp = Math.cos(cam.pit), sp = Math.sin(cam.pit), y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, k = 1100 / (1100 + z2);
+  return [ox + x1 * k * cam.sc, oy + y1 * k * cam.sc, k];
+}
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(), rail = $('#rail').offsetHeight, ph = PHONE();
+  W = r.width; H = ph ? r.height : r.height - rail; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  ox = ph ? W / 2 : W * 0.655; oy = H / 2 + (ph ? 0 : 6); layout();
+}
+const pearl = (a) => `rgba(${PEARL},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+function text(s, x, y, font, color, align, ls) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.letterSpacing = ls || '0px'; ctx.fillText(s, x, y); }
+let last = 0, T = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (!RM) T += dt;
+  const k = RM ? 1 : 1 - Math.exp(-dt * 3.6), ka = RM ? 1 : 1 - Math.exp(-dt * 5);
+  const sp = PHONE() ? 0.55 : 1, dr = focus ? 0.35 : 1;
+  cam.yaw += (cam.by + (RM ? 0 : 0.11 * dr * Math.sin((T * sp * 6.2832) / 70)) - cam.yaw) * k; cam.pit += (cam.bp + (RM ? 0 : 0.045 * dr * Math.sin((T * sp * 6.2832) / 54)) - cam.pit) * k;
+  cam.sc += (cam.tsc - cam.sc) * k; for (let i = 0; i < 3; i++) cam.c[i] += (cam.tc[i] - cam.c[i]) * k;
+  for (const n of NS) { for (let i = 0; i < 3; i++) n.c[i] += (n.t[i] - n.c[i]) * k; n.al += (n.ta - n.al) * ka; n.lb += ((n.tl || (hover === n.id ? 1 : 0)) - n.lb) * ka; n.p = proj(n.c); }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // wires
+  for (const e of D.edges) {
+    const a = NB[e.from], b = NB[e.to], al = Math.min(a.al, b.al), on = focus && (e.from === focus || e.to === focus) && al > 0.5;
+    const base = { auto: 0.42, hand: 0.42, plan: 0.3, watch: 0.5, host: 0.2, uses: 0.11 }[e.style];
+    ctx.beginPath(); ctx.moveTo(a.p[0], a.p[1]); ctx.lineTo(b.p[0], b.p[1]);
+    ctx.setLineDash(e.style === 'hand' ? [6, 5] : e.style === 'plan' ? [2, 6] : e.style === 'watch' ? [0.1, 5] : []); ctx.lineCap = e.style === 'watch' ? 'round' : 'butt';
+    ctx.lineWidth = e.style === 'watch' ? 1.4 : e.style === 'uses' ? 0.8 : 1;
+    if (on) { ctx.strokeStyle = ACC; ctx.globalAlpha = e.style === 'uses' ? 0.55 : e.style === 'host' ? 0.7 : 1; } else { ctx.strokeStyle = pearl(base * al * (focus ? 0.5 : 1)); ctx.globalAlpha = 1; }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.setLineDash([]);
+  // pulses: the playhead day's real events
+  for (const [key, phs] of Object.entries(pulses)) {
+    const [f, t] = key.split('>'), a = NB[f], b = NB[t]; if (Math.min(a.al, b.al) < 0.5 || BORN[f] > day || BORN[t] > day) continue;
+    const e = D.edges.find((e) => ek(e) === key), watch = e.style === 'watch', dur = (watch ? 5.5 : 3.2) / 10, on = focus && (f === focus || t === focus);
+    for (const p0 of phs) { let u = ((((T * (PHONE() ? 0.55 : 1)) / 10 - p0) % 1) + 1) % 1; if (u > dur) continue; u /= dur; if (watch) u = 1 - u;
+      ctx.beginPath(); ctx.arc(a.p[0] + (b.p[0] - a.p[0]) * u, a.p[1] + (b.p[1] - a.p[1]) * u, 1.9, 0, 6.2832); ctx.fillStyle = on ? ACCHI : pearl(focus ? 0.3 : 0.9); ctx.fill(); }
+  }
+  // receipts: the calls as moons, in the order they were made
+  const rc = NB.receipts;
+  if (rc.al > 0.5) {
+    const g = D.receipts.graded, o = D.receipts.open, all = [...g, ...o], big = focus === 'receipts', R = (big ? 62 : 21) * cam.sc * rc.p[2], rr = big ? 3.2 : 1.4;
+    all.forEach((c, i) => { if (idx(c[0]) > day) return; const a = -1.5708 + (i / all.length) * 6.2832 + (RM ? 0 : T * 0.02), x = rc.p[0] + R * Math.cos(a), y = rc.p[1] + R * Math.sin(a);
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.2832); ctx.lineWidth = 1;
+      if (i >= g.length) { ctx.setLineDash([1, 2]); ctx.strokeStyle = pearl(0.5); ctx.stroke(); ctx.setLineDash([]); }
+      else if (c[2]) { ctx.fillStyle = pearl(0.95); ctx.fill(); if (big) { ctx.beginPath(); ctx.arc(x, y, rr + 3, 0, 6.2832); ctx.strokeStyle = ACC; ctx.stroke(); } }
+      else { ctx.strokeStyle = pearl(0.8); ctx.stroke(); }
+      if (big && (i === 0 || i === g.length - 1)) text(i === 0 ? 'FIRST CALL' : 'LATEST GRADED', x + Math.cos(a) * 12, y + Math.sin(a) * 12 + 3, '500 9px Jura', pearl(0.55), Math.cos(a) > 0 ? 'left' : 'right', '1.6px'); });
+  }
+  // stars
+  const ph = PHONE();
+  for (const n of NS) {
+    const [x, y] = n.p, a = n.al, isF = n.id === focus, part = n.type === 'part' || n.type === 'plan', st = statusOf(n.id), r = (part ? 2 : 3) * (isF ? 1.25 : 1);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+    if (n.type === 'plan') { ctx.strokeStyle = pearl(a); ctx.lineWidth = 1; ctx.stroke(); } else { ctx.fillStyle = pearl(a); ctx.fill(); }
+    if ((st || n.type === 'op') && a > 0.3) {
+      const R = isF ? 11 : 8; ctx.lineWidth = 1; ctx.strokeStyle = isF ? ACC : pearl(0.55 * a);
+      if (isF) { ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.globalAlpha = 0.12; ctx.lineWidth = 3.5; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1; }
+      ctx.beginPath();
+      if (st && st.s === 'build') { const q = RM ? 0 : T * 0.45; ctx.arc(x, y, R, q, q + 4.7); } else ctx.arc(x, y, R, 0, 6.2832);
+      if (st && st.s === 'off') ctx.setLineDash([2, 4]); if (st && st.s === 'none') ctx.strokeStyle = pearl(0.3);
+      ctx.stroke(); ctx.setLineDash([]);
+      if (st && st.s === 'ok' && !RM && !D.feed.nodes[n.id]?.idle) { const u = (((T * 0.22 + n.x * 0.01) % 1) + 1) % 1; ctx.beginPath(); ctx.arc(x, y, R + u * 13, 0, 6.2832); ctx.strokeStyle = pearl(0.22 * a * (1 - u) * (1 - u)); ctx.stroke(); }
+    } else if (isF) { ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.strokeStyle = ACC; ctx.lineWidth = 1; ctx.stroke(); }
+    const la = n.lb * Math.max(a, hover === n.id ? 0.9 : 0); if (la < 0.03) continue;
+    let tx = x + (n.id === 'receipts' ? 21 * cam.sc + 12 : 13), ty = y + 4, al = 'left', ky = 15;
+    if (!focus && ph && x > W * 0.7) { tx = x + 6; ty = y - 14; al = 'right'; }
+    if (focus && n.side) {
+      if (isF && n.id === 'receipts') { tx = x; ty = y + 62 * cam.sc + 46; al = 'center'; ky = 14; }
+      else if (isF) { tx = x + 15; ty = y - 16; ky = -15; }
+      else if (ph && (n.side === 'l' || n.side === 'r')) { tx = x; ty = y - 27; al = 'center'; ky = 13; }
+      else if (n.side === 'u') { tx = x; ty = y - 30; al = 'center'; ky = 13; }
+      else if (ph || n.side === 'd' || n.side === 'p') { tx = x; ty = y + 21; al = 'center'; ky = 13; }
+      else if (n.side === 'l') { tx = x - 14; al = 'right'; }
+    }
+    text(n.label, tx, ty, `500 ${part && !isF ? 11.5 : 13}px "Saira Numerals", Jura, sans-serif`, pearl(la), al, '0.2px');
+    const rel = focus && n.side ? n.rel : hover === n.id || (!focus && !ph) ? n.kind : '';
+    if (rel) text(rel.toUpperCase(), tx, ty + ky, '500 10px "Saira Numerals", Jura, sans-serif', `rgba(133,131,125,${la.toFixed(2)})`, al, '1.8px');
+  }
+  ctx.letterSpacing = '0px';
+  if (!document.hidden && !RM) requestAnimationFrame(frame); else running = false;
+}
+let running = false;
+const kick = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
+function panel() {
+  const starts = ['clipper', 'pipeline', 'homelab', 'receipts', 'waiver', 'phluu', 'tim'].map((id) => hop(id)).join('');
+  $('#insp').innerHTML = focus ? `<button class="back all" type="button" data-all>Whole sky</button>` + inspect(focus, day)
+    : `<div class="start"><span class="micro">Start with</span>${starts}</div>` + inspect(null, day) + `<ul class="legend l2"><li><i></i>runs on its own</li><li><i class="hand"></i>by hand</li><li><i class="watch"></i>checks in on a timer</li><li><i class="dot"></i>call that hit</li><li><i class="hol"></i>call that missed</li></ul>`;
+}
+function setFocus(id, scroll) {
+  focus = id && NB[id] ? id : null;
+  history.replaceState(null, '', focus ? '#' + focus : location.pathname + location.search);
+  layout(); panel(); pulses = pulsesFor(day); if (RM) kick();
+  if (scroll) scrollTo({ top: PHONE() ? $('#insp').offsetTop - cv.offsetHeight - 20 : 0, behavior: RM ? 'auto' : 'smooth' });
+}
+function pick(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = PHONE() ? 40 : 30;
+  for (const n of NS) { if (n.al < 0.3) continue; const d = Math.hypot(n.p[0] - x, n.p[1] - y); if (d < bd) { bd = d; best = n.id; } }
+  return best;
+}
+cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; hover = pick(e); cv.style.cursor = hover ? 'pointer' : 'default'; if (RM) kick(); });
+cv.addEventListener('pointerleave', () => (hover = null));
+cv.addEventListener('click', (e) => { const id = pick(e); if (id) setFocus(id === focus ? null : id); else if (focus) setFocus(null); });
+document.addEventListener('click', (e) => { const h = e.target.closest('[data-hop]'); if (h) setFocus(h.dataset.hop, true); if (e.target.closest('[data-all]')) setFocus(null); });
+document.addEventListener('keydown', (e) => e.key === 'Escape' && focus && setFocus(null));
+const rail = mkRail($('#rail'), (d) => { day = d; layout(); panel(); pulses = pulsesFor(day); if (RM) kick(); });
+addEventListener('resize', () => { size(); kick(); });
+document.addEventListener('visibilitychange', () => !document.hidden && kick());
+size(); panel(); pulses = pulsesFor(day);
+for (const n of NS) { n.al = n.ta; n.lb = n.tl; } cam.c = [...cam.tc]; cam.sc = cam.tsc;
+if (location.hash && NB[location.hash.slice(1)]) setFocus(location.hash.slice(1));
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(kick); kick();
+</script>
+</body>
+</html>

@@ -13,6 +13,10 @@ export const PAGES = [
   { name: 'home', path: '/', expectTitle: 'Tim Creekmore — phluu\\., The Waiver Lab' },
   { name: 'systems', path: '/systems/', expectTitle: 'Systems — Tim Creekmore' },
   { name: 'receipts', path: '/receipts/', expectTitle: 'Receipts — Tim Creekmore' },
+  // /telemetry's rail sticks to the bottom of the window, so the window is made as tall as the page (fit)
+  // and the rail lands at the end. Its two views are one page: ?view= picks the tab.
+  { name: 'telemetry', path: '/telemetry/', expectTitle: 'Telemetry — Tim Creekmore', fit: true },
+  { name: 'telemetry-timeline', path: '/telemetry/?view=timeline', expectTitle: 'Telemetry — Tim Creekmore', fit: true },
   { name: 'resume', path: '/resume/', expectTitle: 'Timothy Creekmore Resume' },
   { name: '404', path: '/404.html', expectTitle: 'Not found — Tim Creekmore' },
 ];
@@ -23,6 +27,10 @@ for (const p of PAGES) {
     await expect(page).toHaveTitle(new RegExp(p.expectTitle));
     // font-display: swap paints a fallback first; networkidle doesn't guarantee the swap has painted.
     await page.evaluate(() => document.fonts.ready);
+    if (p.fit) {
+      const { width } = page.viewportSize();
+      await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+    }
     await expect(page).toHaveScreenshot(`${p.name}.png`, {
       fullPage: true,
       mask: [page.locator('#sky')],

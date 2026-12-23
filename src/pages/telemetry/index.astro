@@ -1,0 +1,346 @@
+---
+// /telemetry: the system as two views of one model. Wiring (the harness: lanes, counts on wires, parts,
+// inspector) and Timeline (the score: one row per counted series, 36 days). One rail and one selection serve
+// both. Everything is drawn at build time by src/lib/telemetry.ts; with JavaScript off both views read
+// stacked, numbers in text. DESIGN.md "/telemetry".
+import Layout from '../../layouts/Layout.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import FeedLine from '../../components/FeedLine.astro';
+import Legend from '../../components/Legend.astro';
+import { getSite } from '../../lib/site';
+import { getTelemetry } from '../../lib/telemetry';
+
+const site = getSite();
+const t = getTelemetry();
+const json = JSON.stringify(t.data).replace(/</g, '\\u003c');
+---
+<Layout
+  title="Telemetry — Tim Creekmore"
+  description="Every wire in Tim Creekmore's system and what really went down it, day by day: a wiring diagram and a 36-day timeline of real counts."
+>
+  <script is:inline slot="head">
+    (function () {
+      var d = document.documentElement, q = new URLSearchParams(location.search).get('view');
+      d.classList.add('tl-js');
+      d.dataset.tlView = q === 'timeline' || (!q && location.hash === '#timeline') ? 'timeline' : 'wiring';
+    })();
+  </script>
+  <main id="main" class="tl">
+    <header>
+      <a class="back" href="/">Tim Creekmore</a>
+      <h1>Telemetry</h1>
+      <p class="pitch">Every wire in my system, and what really went down it. {t.days} days of counts, nothing made up.</p>
+      <FeedLine />
+      <nav class="tl-tabs" id="tl-tabs" aria-label="Views">
+        <a href="#wiring" data-view="wiring" id="tab-wiring"><b>01</b>Wiring</a>
+        <a href="#timeline" data-view="timeline" id="tab-timeline"><b>02</b>Timeline</a>
+      </nav>
+    </header>
+
+    <section id="wiring" class="tl-view" aria-labelledby="h-wiring">
+      <h2 id="h-wiring" class="tl-h"><b>01</b>Wiring</h2>
+      <div class="stage">
+        <div class="col">
+          <div id="tl-harness" class="harness" set:html={t.harness} />
+          <ol id="tl-rack" class="rack" aria-label="Every unit, in flow order">
+            <li class="arcs" aria-hidden="true"><svg></svg></li>
+            {t.rack.map((g) => (
+              <>
+                <li class="g micro">{g.name}</li>
+                {g.items.map((u) => (
+                  <li id={`u-${u.id}`} data-id={u.id} data-b={u.born}>
+                    <details>
+                      <summary><Fragment set:html={u.ring} /><span class="nm" set:html={u.label} /><span class="micro k" set:html={u.key} /></summary>
+                      <div class="insp body" set:html={u.panel} />
+                    </details>
+                  </li>
+                ))}
+              </>
+            ))}
+          </ol>
+          <div class="phl"><Legend /></div>
+          <h3 class="tl-sub" id="parts">Parts</h3>
+          <div set:html={`<table class="mx" id="tl-mxd">${t.matrixD}</table><table class="mx" id="tl-mxp">${t.matrixP}</table>`} />
+          <p class="micro mxnote">Solid pin: in use · hollow pin: planned</p>
+        </div>
+        <aside class="insp" id="tl-insp" aria-label="Inspector">
+          <div id="tl-insp-body" aria-live="polite" set:html={t.allPanel} />
+          <div id="tl-insp-leg"><Legend /></div>
+        </aside>
+      </div>
+      <div id="tl-parts" hidden set:html={t.partPanels} />
+    </section>
+
+    <section id="timeline" class="tl-view" aria-labelledby="h-timeline">
+      <h2 id="h-timeline" class="tl-h"><b>02</b>Timeline</h2>
+      <p class="say tl-lede">The same wires, unrolled into {t.days} days. Each dot really happened, and a bigger dot is a bigger count.</p>
+      <div class="tl-hdr" aria-hidden="true">
+        {t.timeline.cols.map((c, j) => <span data-c={j} data-n={c.n} class:list={{ on: c.on }}>{c.sh}</span>)}
+      </div>
+      <div class="score desk" id="tl-score" style={`height:${t.timeline.deskH}px`}>
+        <div class="labels" set:html={t.timeline.deskLabels} />
+        <svg class="plot" id="tl-plot" height={t.timeline.deskH} role="img" aria-label={`Every counted series, one row each, ${t.days} days left to right. The same numbers are in the table below.`} set:html={t.timeline.deskPlot} />
+      </div>
+      <div class="score phone" id="tl-score-p" style={`height:${t.timeline.phoneH}px`}>
+        <div class="days" aria-hidden="true" set:html={t.timeline.phoneDays} />
+        <svg class="plot" id="tl-plot-p" height={t.timeline.phoneH} role="img" aria-label={`Every counted series, one column each, ${t.days} days, newest at the top. The same numbers are in the table below.`} set:html={t.timeline.phonePlot} />
+      </div>
+      <div class="keys">
+        <ul class="tl-legend" aria-label="How to read the timeline">
+          <li><i></i>runs on its own</li><li><i class="hand"></i>by hand</li><li><i class="watch"></i>on a timer</li><li><i class="hol"></i>a job failed</li>
+        </ul>
+        <div class="sz micro"><span>Dot size = count</span><Fragment set:html={t.timeline.sizeKey} /></div>
+      </div>
+      {t.gitStale && <p class="note">Commits counted through {t.gitAsOf}.</p>}
+      <details class="tbl">
+        <summary>Numbers as a table</summary>
+        <div set:html={`<table class="nums"><caption class="vh">Totals for ${t.start} to ${t.end}</caption><thead><tr><th scope="col">Series</th><th scope="col">Total</th><th scope="col">Busiest day</th></tr></thead><tbody>${t.timeline.table}</tbody></table>`} />
+      </details>
+    </section>
+
+    <SiteFooter links={site.links} home note={`${t.start} to ${t.end} · UTC days · counts only`} />
+  </main>
+
+  <div class="tl-rail" id="tl-rail" role="group" aria-label="Time rail">
+    <div class="read"><span class="date"><span id="tl-date">{t.end}</span> <span class="micro">· day <span id="tl-dn">{t.days}</span> of {t.days}</span></span><span class="beat" id="tl-beat" set:html={t.rail.say} /></div>
+    <div class="ctl"><button class="play" type="button">Replay build</button><button class="prev" type="button">Back</button><button class="next" type="button">Next</button></div>
+    <div class="strip"><svg aria-hidden="true" set:html={t.rail.strip} /><input type="range" min="0" max={t.days - 1} value={t.days - 1} step="1" aria-label="Day on the time rail" /><span class="fx"></span></div>
+    <div class="ends"><span>{t.start}</span><span>Commits a day · 3 repos · rings mark the steps</span><span>{t.end}</span></div>
+  </div>
+  <script type="application/json" id="tl-data" set:html={json} />
+  <script>
+    import '../../scripts/telemetry.js';
+  </script>
+</Layout>
+
+<style is:global>
+  .tl { --fd: var(--font-display); --ft: var(--font-text); padding: 3rem var(--gutter) 4rem; }
+  .tl > header { margin-bottom: 3rem; }
+  .tl > header .back { margin-bottom: 1.6rem; }
+  .tl > header .pitch { margin-top: 1.3rem; max-width: 30em; }
+  .tl > header .feed { margin-top: 1.6rem; }
+  .tl .micro { font: 500 .6875rem/1.6 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-faint); }
+  .tl .micro b, .tl .micro .n { font-weight: 500; color: var(--ink); }
+  .tl .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tl button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 0; }
+  .tl :focus-visible, .tl-rail :focus-visible { outline: 1px solid var(--ink); outline-offset: 6px; }
+  .tl figure, .tl ol { margin: 0; padding: 0; }
+  .tl footer.links { margin-top: 7rem; }
+  .tl .note { margin-top: 1rem; font: 500 .6875rem/1.7 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* the two views: tabs with JavaScript, stacked sections without */
+  .tl-tabs { display: flex; gap: 2.6rem; margin-top: 2.2rem; }
+  .tl-tabs a { display: flex; gap: 1.2em; align-items: center; min-height: 44px; font: 500 .75rem/1 var(--fd); letter-spacing: .38em; text-transform: uppercase; text-decoration: none; color: var(--ink-faint);
+    background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+  .tl-tabs a b { font-weight: 500; }
+  .tl-tabs a:hover, .tl-tabs a[aria-selected="true"] { color: var(--ink); }
+  .tl-tabs a[aria-selected="true"] { background-image: var(--accent-h); }
+  .tl-view + .tl-view { margin-top: 9rem; }
+  .tl-js .tl-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tl-js .tl-view + .tl-view { margin-top: 0; }
+  .tl-js[data-tl-view="wiring"] #timeline, .tl-js[data-tl-view="timeline"] #wiring { display: none; }
+  .tl-sub { font: 500 .75rem/1 var(--fd); letter-spacing: .46em; text-transform: uppercase; color: var(--ink-faint); margin: 5.5rem 0 2.2rem; }
+
+  /* ---- Wiring ---- */
+  .tl .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 5rem; align-items: start; }
+  .tl #tl-insp { position: sticky; top: 2.2rem; max-height: calc(100vh - 10.5rem); overflow-y: auto; scrollbar-width: none; padding-right: 2px; }
+  .tl #tl-insp::-webkit-scrollbar { display: none; }
+  .tl .harness svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .tl .harness text { font-family: var(--fd); }
+  .tl .lane { font-size: 10px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; fill: var(--ink-faint); }
+  .tl .w { fill: none; stroke: var(--ink); stroke-width: 1; stroke-opacity: .62; transition: opacity .5s ease; }
+  .tl .w.hand { stroke-dasharray: 6 5; } .tl .w.plan { stroke-dasharray: 2 6; stroke-opacity: .45; } .tl .w.watch { stroke-dasharray: .1 5; stroke-linecap: round; stroke-width: 1.4; stroke-opacity: .7; }
+  .tl .w.host, .tl .w.bar, .tl .w.uses { stroke-opacity: .28; }
+  .tl .nd { cursor: pointer; transition: opacity .5s ease; outline: none; }
+  .tl .nd .hit { fill: transparent; } .tl .nd .core { fill: var(--ink); }
+  .tl .nd .rg { fill: none; stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; }
+  .tl .nd .pg { fill: none; stroke: var(--ink); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; animation: tl-ping 4.5s ease-out infinite; }
+  .tl .nd .spin { transform-box: fill-box; transform-origin: center; animation: tl-spin 14s linear infinite; }
+  @keyframes tl-ping { 0% { transform: scale(1); opacity: .3; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
+  @keyframes tl-spin { to { transform: rotate(360deg); } }
+  .tl .nd .nm { font-size: 13px; font-weight: 500; fill: var(--ink); letter-spacing: .02em; }
+  .tl .nd .kd { font-size: 10px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; fill: var(--ink-faint); }
+  .tl .nd:focus-visible .hit { stroke: var(--ink); stroke-width: 1; }
+  .tl .wl { font-size: 10px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; fill: var(--ink-faint); transition: opacity .5s ease; }
+  .tl .wl .n { font-size: 13px; font-weight: 400; letter-spacing: .02em; fill: var(--ink); }
+  .tl .has-sel .nd:not(.on), .tl .has-sel .w:not(.on), .tl .has-sel .wl:not(.on) { opacity: .34; }
+  .tl .has-sel .w.on { stroke: var(--accent); stroke-opacity: 1; } .tl .has-sel .nd.on .rg { stroke: var(--accent); stroke-opacity: 1; }
+  .tl .nd.sel .rg { stroke-width: 1.4; }
+  .tl .harness .unborn { opacity: .16 !important; } .tl .wl.unborn { opacity: 0 !important; }
+  .tl .pu { fill: var(--ink); } .tl .has-sel .pu.on { fill: var(--accent-hi); } .tl .has-sel .pu:not(.on) { opacity: .25; }
+  /* no signal (stale feed): the rings the feed covers go hollow and still (DESIGN.md "Live feed") */
+  .feed-stale .tl .rg[data-live] { stroke-opacity: .3 !important; stroke: var(--ink) !important; } .feed-stale .tl .pg[data-live] { animation: none; }
+  .feed-stale .tl i[data-live]::before { background: none; border: 1px solid var(--ink-faint); -webkit-mask: none; mask: none; }
+
+  /* the inspector: text and small multiples, no panel */
+  .tl .insp .kind { margin: 0 0 .9rem; letter-spacing: .24em; text-transform: uppercase; font-size: .6875rem; line-height: 1.6; }
+  .tl .insp .kind .state { letter-spacing: .24em; }
+  .tl .insp h3 { font-size: clamp(1.7rem, 2.3vw, 2.2rem); }
+  .tl .insp .say { margin-top: 1rem; font-size: 1rem; line-height: 1.55; }
+  .tl .insp .grp { margin-top: 1.6rem; }
+  .tl .axis { display: flex; justify-content: space-between; margin-top: .5rem; font: 400 .6875rem/1 var(--fd); letter-spacing: .1em; color: var(--ink-faint); }
+  .tl .sp { margin-top: .85rem; }
+  .tl .sp figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; margin-bottom: .35rem; }
+  .tl .sp .l { font: 500 .6875rem/1.3 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+  .tl .sp .v { font: 400 1rem/1 var(--fd); letter-spacing: .02em; color: var(--ink); white-space: nowrap; }
+  .tl .sp .v small { font: 500 .625rem/1 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); margin-left: .6em; }
+  .tl .sp svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+  .tl .sp .b { fill: var(--ink); } .tl .sp .base { stroke: var(--line); }
+  .tl .sp .hol { fill: #000; stroke: var(--ink); stroke-width: 1; } .tl .sp .dot { fill: none; stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 1 2; }
+  .tl .sp .late { opacity: .22; }
+  .tl .sp .hl { stroke: var(--ink); stroke-width: 1; opacity: 0; } .tl .sp .hl.on { opacity: .6; }
+  .tl .sp .ph { stroke: var(--accent); stroke-width: 1; } .tl .sp .ph.off { display: none; }
+  .tl .sp .rl { font: 500 9px var(--fd); letter-spacing: .14em; text-transform: uppercase; fill: var(--ink-faint); }
+  .tl .sents { margin-top: 1.9rem; display: grid; grid-template-columns: 6.4rem 1fr; row-gap: .7rem; }
+  .tl .sents dt { font: 500 .6875rem/1.5rem var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); padding-top: .35rem; }
+  .tl .sents dd { font: 400 1rem/1.5rem var(--fd); color: var(--ink); letter-spacing: .02em; }
+  .tl .hop { font: 400 1rem/1.2 var(--fd); letter-spacing: .02em; color: var(--ink); text-decoration: none; background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; margin-right: .9em; padding: .55rem 0; display: inline-block; }
+  .tl a.hop:hover, .tl a.hop:focus-visible { background-image: var(--accent-h); }
+  .tl .hop.plain { background: none; color: var(--ink-muted); }
+  .tl #tl-insp-leg .legend { margin-top: 2.2rem; }
+
+  /* the pin matrix: which unit is built with which part */
+  .tl .mx { border-collapse: collapse; }
+  .tl .mx th { font: 500 .8125rem/1 var(--fd); color: var(--ink); letter-spacing: .02em; text-align: left; padding: 0; }
+  .tl .mx a { color: inherit; text-decoration: none; display: block; }
+  .tl .mx thead th { vertical-align: bottom; width: 2.5rem; height: 9.5rem; }
+  .tl .mx thead a { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; padding: .6rem 0; width: 2.5rem; min-height: 44px; line-height: 2.5rem; color: var(--ink-muted); font-weight: 400; }
+  .tl .mx thead .u2 a { color: var(--ink); }
+  .tl .mx tbody th a, .tl .mx tbody th span { padding: 0 2rem 0 0; height: 2.75rem; line-height: 2.75rem; white-space: nowrap; display: block; }
+  .tl .mx td { width: 2.5rem; height: 2.75rem; text-align: center; padding: 0; }
+  .tl .mx i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--line); vertical-align: middle; }
+  .tl .mx i.pin { width: 7px; height: 7px; background: var(--ink); } .tl .mx i.pl { width: 7px; height: 7px; background: none; border: 1px solid var(--ink); }
+  .tl .mx tr.on td, .tl .mx tbody tr:hover td { background: linear-gradient(var(--accent), var(--accent)) 0 50% / 100% 1px no-repeat; }
+  .tl .mx td.hc { background: linear-gradient(var(--accent), var(--accent)) 50% 0 / 1px 100% no-repeat; }
+  .tl .mx tr.on td.hc, .tl .mx tbody tr:hover td.hc { background: linear-gradient(var(--accent), var(--accent)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--accent), var(--accent)) 50% 0 / 1px 100% no-repeat; }
+  .tl .mx i.pin, .tl .mx i.pl { position: relative; box-shadow: 0 0 0 3px #000; }
+  .tl .mx i.unborn { opacity: .2; }
+  .tl .mxnote { margin-top: 1.3rem; }
+  .tl #tl-mxp { display: none; }
+
+  /* the rack: the list is the graph (phone), and the text version of the wiring everywhere */
+  .tl .rack { list-style: none; position: relative; margin-top: 3.4rem; max-width: 34rem; }
+  .tl .rack .arcs { display: none; }
+  .tl .rack li.g { padding-top: 1.6rem; padding-bottom: .3rem; }
+  .tl .rack summary { list-style: none; display: flex; align-items: baseline; gap: .7em; min-height: 52px; padding: 15px 0 0; cursor: pointer; }
+  .tl .rack summary::-webkit-details-marker { display: none; }
+  .tl .rack summary i { flex: none; margin: 0 .2em 0 0; width: .9em; text-align: center; font-size: 1rem; }
+  .tl .rack summary i.state::before { margin-right: 0; }
+  .tl .rack summary i.plain::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); vertical-align: .15em; }
+  .tl .rack summary .nm { font: 400 1.0625rem/1.3 var(--fd); color: var(--ink); letter-spacing: .02em; min-width: 0; }
+  .tl .rack summary .k { margin-left: auto; text-align: right; white-space: nowrap; letter-spacing: .16em; }
+  .tl .rack li.unborn summary { opacity: .3; }
+  .tl .rack details[open] summary .nm { background: var(--accent-h) 0 100% / 100% 1px no-repeat; padding-bottom: 3px; }
+  .tl .rack .body { padding: .6rem 0 2rem; } .tl .rack .body h3 { display: none; }
+  .tl .rack.has-sel .w:not(.on) { opacity: .2; } .tl .rack.has-sel .w.on { stroke: var(--accent); stroke-opacity: 1; }
+  .tl .rack .w.unborn { opacity: .16; }
+  .tl .phl { display: none; }
+  @media (min-width: 861px) { .tl-js .tl .rack { display: none; } }
+
+  /* ---- Timeline ---- */
+  .tl .tl-lede { margin: 0 0 2.6rem; max-width: 32em; }
+  .tl .score { position: relative; }
+  .tl .score.phone, .tl .tl-hdr { display: none; }
+  .tl .score .plot { position: absolute; top: 0; left: 372px; width: calc(100% - 372px - 82px); overflow: visible; touch-action: pan-y; }
+  .tl .score .plot svg { overflow: visible; }
+  .tl .score text { font-family: var(--fd); }
+  .tl .labels > * { position: absolute; }
+  .tl .labels .g { left: 0; display: grid; }
+  .tl .gn { font: 500 .8125rem/1.3 var(--fd); color: var(--ink); letter-spacing: .02em; text-align: left; justify-self: start; }
+  .tl button.gn { background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+  .tl button.gn:hover, .tl button.gn[aria-pressed="true"] { background-image: var(--accent-h); }
+  .tl .gs { font: 500 .625rem/1.5 var(--fd); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-faint); }
+  .tl .rn { left: 196px; font: 400 .8125rem/1.3 var(--fd); color: var(--ink-muted); letter-spacing: .02em; white-space: nowrap; transition: opacity .35s ease; }
+  .tl .rt { right: 0; font: 400 .9375rem/1.3 var(--fd); color: var(--ink); transition: opacity .35s ease; }
+  .tl .ax { font-size: 11px; font-weight: 400; letter-spacing: .08em; fill: var(--ink-faint); }
+  .tl .grid { stroke: var(--line); } .tl .grid.soft { stroke: rgba(236, 233, 226, .06); }
+  .tl .ln { stroke: var(--ink); stroke-opacity: .3; stroke-width: 1; fill: none; }
+  .tl .ln.hand { stroke-dasharray: 6 5; } .tl .ln.watch { stroke-dasharray: .1 5; stroke-linecap: round; stroke-width: 1.4; stroke-opacity: .42; }
+  .tl .plot g[data-n] { transition: opacity .35s ease; }
+  .tl .ev { transition: opacity .35s ease; } .tl .ev .d { fill: var(--ink); } .tl .ev .hol { fill: #000; stroke: var(--ink); stroke-width: 1; }
+  .tl .ev .sr { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; } .tl .ev.sel .sr { opacity: 1; }
+  .tl .ev .pg { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .tl .ev.sel .pg { animation: tl-ping2 3.6s ease-out infinite; }
+  @keyframes tl-ping2 { 0% { transform: scale(1); opacity: .5; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
+  .tl .ev.late { opacity: .16; }
+  .tl .score .ph, .tl .score .tr { stroke: var(--accent); stroke-width: 1; fill: none; } .tl .score .ph { stroke-opacity: .55; }
+  .tl .bt { fill: none; stroke: var(--ink-faint); }
+  .tl .end { fill: none; stroke: var(--ink); stroke-opacity: .55; }
+  .tl #timeline.has-sel [data-n]:not(.on):not(.gn) { opacity: .34; }
+  .tl #timeline.has-sel g.on .ln { stroke: var(--accent); stroke-opacity: 1; }
+  .tl .keys { margin-top: 2.6rem; display: flex; flex-wrap: wrap; gap: 1rem 3.4rem; align-items: center; }
+  .tl .tl-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .8rem 2.6rem; }
+  .tl .tl-legend li { display: flex; align-items: center; gap: 1.3em; font: 500 .6875rem/1 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-faint); }
+  .tl .tl-legend i { display: block; flex: none; width: 3.4em; height: 0; border-top: 1px solid var(--ink); }
+  .tl .tl-legend i.hand { border-top-style: dashed; } .tl .tl-legend i.watch { border-top-style: dotted; }
+  .tl .tl-legend i.hol { width: 7px; height: 7px; margin: 0 calc(1.7em - 3.5px); border: 1px solid var(--ink); border-radius: 50%; }
+  .tl .keys .sz { display: flex; align-items: center; gap: 1em; }
+  .tl .keys svg { display: block; overflow: visible; } .tl .keys circle { fill: var(--ink); }
+  .tl .keys text { font: 500 10px var(--fd); letter-spacing: .14em; fill: var(--ink-faint); }
+  .tl details.tbl { margin-top: 1.9rem; max-width: 44rem; }
+  .tl details.tbl summary { cursor: pointer; list-style: none; display: inline-block; padding: .9rem 0; font: 500 .75rem/1.2 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink);
+    background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+  .tl details.tbl summary:hover, .tl details.tbl summary:focus-visible { background-image: var(--accent-h); }
+  .tl details.tbl summary::-webkit-details-marker { display: none; }
+  .tl table.nums { margin-top: 1rem; border-collapse: collapse; width: 100%; font: 400 .9375rem/1.4 var(--fd); color: var(--ink); }
+  .tl table.nums th { text-align: left; font: 500 .6875rem/1.4 var(--fd); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); padding: .45rem 0; }
+  .tl table.nums td { padding: .45rem 0; border-top: 1px solid var(--line); } .tl table.nums td + td, .tl table.nums th + th { text-align: right; padding-left: 1em; }
+
+  /* ---- the rail: one playhead for both views. It needs JavaScript, so it only shows with it. ---- */
+  .tl-rail { --fd: var(--font-display); --ft: var(--font-text); display: none; position: sticky; bottom: 0; z-index: 5; background: #000; border-top: 1px solid var(--line); padding: .6rem var(--gutter) .8rem; grid-template-columns: auto 1fr; column-gap: 3rem; align-items: end; }
+  .tl-js .tl-rail { display: grid; }
+  .tl-rail .micro { font: 500 .6875rem/1.6 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-faint); }
+  .tl-rail .ctl { display: flex; align-items: center; gap: 1.5rem; }
+  .tl-rail button { font: 500 .6875rem/1 var(--fd); letter-spacing: .24em; text-transform: uppercase; color: var(--ink); min-width: 44px; min-height: 44px; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 0; }
+  .tl-rail button.play { background: var(--accent-h) 50% calc(100% - 9px) / 100% 1px no-repeat; }
+  .tl-rail .read { grid-column: 1 / -1; display: flex; gap: 2em; align-items: baseline; margin-bottom: .2rem; min-height: 1.6rem; }
+  .tl-rail .date { font: 400 1rem/1.5rem var(--fd); color: var(--ink); letter-spacing: .04em; white-space: nowrap; }
+  .tl-rail .beat { font: 400 .9375rem/1.4 var(--ft); color: var(--ink-muted); height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 0; }
+  .tl-rail .beat b { color: var(--ink); font-weight: 400; font-family: var(--fd); } .tl-rail .beat i { font-style: normal; color: var(--ink); }
+  .tl-rail .strip { position: relative; height: 40px; }
+  .tl-rail .strip svg { position: absolute; left: 0; top: 0; width: 100%; height: 40px; overflow: visible; }
+  .tl-rail .strip .b { fill: var(--ink); opacity: .8; } .tl-rail .strip .late { opacity: .22; } .tl-rail .strip .base { stroke: var(--line); }
+  .tl-rail .strip .bt { fill: none; stroke: var(--ink-faint); } .tl-rail .strip .ph { stroke: var(--accent); }
+  .tl-rail input[type=range] { position: absolute; inset: 0; width: 100%; height: 40px; margin: 0; opacity: 0; cursor: ew-resize; }
+  .tl-rail input[type=range]:focus-visible + .fx { outline: 1px solid var(--ink); outline-offset: 4px; }
+  .tl-rail .fx { position: absolute; inset: 0; pointer-events: none; }
+  .tl-rail .ends { grid-column: 2; display: flex; justify-content: space-between; margin-top: .3rem; font: 400 .6875rem/1 var(--fd); letter-spacing: .1em; color: var(--ink-faint); }
+
+  @media (max-width: 860px) {
+    .tl { padding: 2.4rem var(--gutter) 4rem; }
+    .tl > header { margin-bottom: 2.4rem; } .tl > header .back { margin-bottom: 1.3rem; }
+    .tl > header .pitch { margin-top: .7rem; } .tl > header .feed { margin-top: 1.1rem; }
+    .tl-tabs { margin-top: 1.3rem; gap: 2rem; } .tl-tabs a { letter-spacing: .3em; min-height: 48px; }
+    .tl-view + .tl-view { margin-top: 5.5rem; }
+    .tl .stage { display: block; }
+    .tl .harness, .tl #tl-insp, .tl #tl-mxd { display: none; }
+    .tl .rack { margin-top: 0; max-width: none; }
+    .tl .rack li.g:first-of-type { padding-top: 0; }
+    .tl-js .tl .rack .arcs { display: block; position: absolute; left: 0; top: 0; width: 56px; height: 100%; pointer-events: none; }
+    .tl .rack .arcs svg { width: 56px; height: 100%; overflow: visible; display: block; }
+    .tl .rack .w { stroke-opacity: .5; }
+    .tl-js .tl .rack li { padding-left: 56px; } .tl-js .tl .rack li.arcs { padding: 0; }
+    .tl .phl { display: block; } .tl .phl .legend { margin-top: 2.4rem; }
+    .tl-sub { margin: 4.6rem 0 1.6rem; letter-spacing: .38em; }
+    .tl #tl-mxp { display: table; width: 100%; table-layout: fixed; } .tl #tl-mxp thead td { width: 40%; } .tl .mx thead th { height: 9.6rem; }
+    .tl .mx td, .tl .mx thead th, .tl .mx thead a { width: auto; } .tl .mx thead a { line-height: 1.2; margin: 0 auto; } .tl .mx tbody th span { padding-right: .4rem; overflow: hidden; text-overflow: ellipsis; }
+    .tl .tl-lede { margin-bottom: 1.6rem; }
+    .tl .score.desk { display: none; } .tl .score.phone { display: block; }
+    .tl .score.phone .plot { left: 46px; width: calc(100% - 46px); }
+    .tl .days .dl { position: absolute; left: 0; font: 400 .6875rem/18px var(--fd); letter-spacing: .08em; color: var(--ink-faint); } .tl .days .dl.wk { color: var(--ink); }
+    .tl .tl-hdr { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: sticky; top: 0; z-index: 3; background: #000; border-bottom: 1px solid var(--line); margin: 0 calc(var(--gutter) * -1); padding: .6rem var(--gutter) .5rem calc(var(--gutter) + 46px); height: 8.4rem; }
+    .tl .tl-hdr span { writing-mode: vertical-rl; transform: rotate(180deg); justify-self: center; font: 400 .6875rem/1 var(--fd); letter-spacing: .04em; color: var(--ink-muted); white-space: nowrap; text-align: left; }
+    .tl .tl-hdr span.on { color: var(--ink); }
+    .tl .keys { gap: 1rem 2rem; }
+    .tl footer.links { margin-top: 5.5rem; }
+    .tl-rail { grid-template-columns: 1fr; padding: .5rem var(--gutter) .7rem; row-gap: .1rem; }
+    .tl-rail .read { display: block; min-height: 0; margin: 0; } .tl-rail .beat { font-size: .875rem; line-height: 1.3; height: 3.9em; -webkit-line-clamp: 3; line-clamp: 3; }
+    .tl-rail .ctl { order: 3; justify-content: space-between; gap: 0; } .tl-rail .strip, .tl-rail .strip svg, .tl-rail input[type=range] { height: 40px; }
+    .tl-rail .ends { display: none; }
+    [data-tl-view="timeline"] .tl-rail .strip { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tl .nd .pg, .tl .nd .spin, .tl .ev.sel .pg { animation: none; }
+    .tl .w, .tl .nd, .tl .wl, .tl .ev, .tl .rn, .tl .rt, .tl .plot g[data-n] { transition: none; }
+  }
+</style>
