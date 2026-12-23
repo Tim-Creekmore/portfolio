@@ -1,0 +1,33 @@
+---
+// A channel: name, the Watch link straight after it (phone: both inside the first ~700px), one line, handle + status.
+import type { Status } from '../lib/site';
+interface Props {
+  name: string;
+  url: string;
+  handle: string;
+  status: Status;
+  say: string;
+  sayWide?: string;
+  wideHandle?: boolean;
+}
+const { name, url, handle, status, say, sayWide, wideHandle = false } = Astro.props;
+const WORD = { live: 'In season', build: 'Building', off: 'Off season' } as const;
+---
+<div class="unit channel">
+  <h3>{name}</h3>
+  <a class="go" href={url}>Watch {name} on YouTube ↗</a>
+  {sayWide ? (
+    <p class="say"><span class="wide">{sayWide}</span><span class="narrow">{say}</span></p>
+  ) : (
+    <p class="say">{say}</p>
+  )}
+  <p class:list={['handle', { wide: wideHandle }]}>{handle}<span class:list={['state', status]}>{WORD[status]}</span></p>
+</div>
+<style>
+  .narrow { display: none; }
+  @media (max-width: 860px) {
+    .wide { display: none; }
+    .narrow { display: inline; }
+    .go { margin-top: 0.55rem; }
+  }
+</style>

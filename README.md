@@ -1,131 +1,114 @@
-# timothycreekmore.com
+# timothycreekmore.com (MK-II)
 
-Personal brand site for Timothy Creekmore — software developer, AI/data builder, and systems thinker.
+Tim Creekmore's site: phluu., The Waiver Lab, and a living map of the machines behind them.
 
-Live: <https://www.timothycreekmore.com/> (GitHub Pages, custom domain via `CNAME`)
+Live: <https://www.timothycreekmore.com/> (GitHub Pages, custom domain via `public/CNAME`).
+The MK-I site is tagged `mk1` (git history is the archive).
+
+All UI follows [`DESIGN.md`](DESIGN.md). Project rules for anyone (or any agent) working here are in
+[`CLAUDE.md`](CLAUDE.md).
 
 ## Stack
 
-- [Astro](https://astro.build/) v5, static output (`output: 'static'`). `src/` is the only source; `npx astro build` renders it to `dist/`.
-- Styling: [Tailwind CSS](https://tailwindcss.com/) v3, pre-built and minified into [`public/assets/css/tailwind.css`](public/assets/css/tailwind.css). Source: [`src/styles/tailwind.src.css`](src/styles/tailwind.src.css). Run `npm run build:css` after editing any `.astro`/`.mdx` file or `tailwind.src.css` — the Tailwind content scan reads the markup, so new utility classes in a page change the built stylesheet.
-- Type: Instrument Serif (display) and IBM Plex Mono (labels, rails, ticks), with the body in the system sans stack.
-- Icons and imagery: inline text and SVG marks only. The site currently ships no raster images — see [TODO assets](#todo-assets).
-- No client framework, no contact form, and no third-party runtime dependencies. The only JavaScript that ships is [`public/assets/js/hub-nav.js`](public/assets/js/hub-nav.js) (footer year stamp + an optional analytics click binding) and a small inline script on the home page that reveals the contact email on interaction so it is not sitting in the markup for scrapers.
+- [Astro](https://astro.build/) 5, static output. Plain CSS with custom properties (no Tailwind), inlined
+  into each page at build time.
+- Three self-hosted fonts in `public/fonts/` (Jura, Hanken Grotesk, Saira Numerals), SIL OFL.
+- One script: `src/scripts/sky.js`, the homepage's canvas graph. Everything else is HTML and CSS.
+  The page reads the same with JavaScript off; the canvas is `aria-hidden` decoration.
+- No third-party requests at runtime (a test enforces it).
 
-The visual language is a light "drafting" skin — a paper ground, hairline rules, and a faint 1px grid (`.grid-field`) behind six of the seven pages. It is defined under `body[data-site-theme="light"]` in `tailwind.src.css`. `/resume/` deliberately opts out: it is a print surface.
+## Pages
 
-## Structure
+| URL | Source | Notes |
+|---|---|---|
+| `/` | `src/pages/index.astro` | The sky: hero, channels, the machines, homelab, receipts, operator |
+| `/systems/` | `src/pages/systems/index.astro` | Every unit as a plain list; no sky |
+| `/resume/` | `src/pages/resume.astro` | Screen: dark. Print/PDF: black on white, one page |
+| `/resume.pdf` | `public/resume.pdf` | Made from `/resume/` by `npm run build:resume` |
+| 404 | `src/pages/404.astro` | GitHub Pages serves it for unknown paths |
+| `/game/`, `/notes/`, the three notes | `astro.config.mjs` `redirects` | Instant meta refresh to `/` |
+| `/portfolio/`, `/game/play/`, `/*.html` stubs | `public/` | Hand-written refresh stubs to `/` |
+
+Stream Clipper's pages stay on `https://tim-creekmore.github.io/stream-clipper/` (its OAuth app points
+there), so the footer links to them with absolute URLs.
+
+## Layout
 
 ```
-/
-├── src/                        Astro source — the only source, builds to dist/
-│   ├── pages/
-│   │   ├── index.astro         Home: selected work, field notes, about, contact
-│   │   ├── game.astro          Game lab splash (links to the Godot web export)
-│   │   ├── resume.astro        Résumé page (standalone ResumeLayout)
-│   │   └── notes/
-│   │       ├── index.astro     Field notes index
-│   │       └── [slug].astro    Note detail, driven by src/content/notes/*.mdx
-│   ├── content/
-│   │   ├── notes/*.mdx         Field note bodies (3)
-│   │   └── projects/*.mdx      Selected-work entries rendered on the home page (3)
-│   ├── content.config.ts       Content collection schemas (projects, notes)
-│   ├── layouts/                BaseLayout, NoteLayout, ResumeLayout
-│   ├── components/             Nav, Footer, NoteParagraph, Seo
-│   └── styles/tailwind.src.css Tailwind input (directives + site overrides)
-├── public/                     Copied verbatim into dist/ by astro build
-│   ├── assets/css/tailwind.css     Built, minified Tailwind output (committed)
-│   ├── assets/images/og-card.svg   Social sharing image
-│   ├── assets/js/hub-nav.js        Footer-year stamp + analytics binding
-│   ├── game/play/                  Built Godot web export, served at /game/play/
-│   ├── portfolio/index.html        Redirect stub → /
-│   ├── prophetcma.html             Redirect stub → /
-│   ├── signature-extraction.html   Redirect stub → /
-│   ├── ai-engineering-sandbox.html Redirect stub → /
-│   ├── resume.pdf              Linked from the home page and the résumé page
-│   ├── robots.txt
-│   └── CNAME                   www.timothycreekmore.com
-├── game/                       Game subproject sources — NOT web output
-│   ├── unity-world-demo/       Unity URP project
-│   └── world-demo/             Godot project (source for public/game/play/'s export)
-├── scripts/                    check-css.mjs, check-links.mjs, build-resume.mjs,
-│                               static-server.mjs, serve-godot-export.py
-├── tests/visual/               Playwright visual regression suite + baselines
-├── astro.config.mjs            Site URL, integrations (mdx, sitemap), static output
-├── tailwind.config.js          Content paths (src/, public/assets/js/) + brand color tokens
-├── package.json                Build, dev, and check scripts
-└── .github/workflows/deploy.yml   CI: build + deploy to GitHub Pages
+src/
+  data/site.json        hand-edited: season, the snapshot numbers, channels, units (copy + spec rows)
+  data/graph.json       the sky: nodes, edges, focus clusters, statuses, wiring-diagram labels
+  lib/schemas.ts        zod shapes for both files
+  lib/site.ts           the one door to the data: validates, cross-checks, resolves statuses
+  layouts/Layout.astro  html shell
+  components/           Head, SkyCanvas, Section, Unit, SpecList, Legend, Tally, ChannelUnit, SiteFooter
+  scripts/sky.js        the canvas graph
+  styles/tokens.css     DESIGN.md as custom properties
+  styles/base.css       fonts, reset, type roles, shared pieces
+scripts/
+  check-links.mjs       every local link, CSS url(), meta refresh and legacy URL resolves; no relative links
+  check-privacy.mjs     nothing private in dist/ or src/data/
+  build-resume.mjs      /resume/ -> public/resume.pdf
+  build-og-card.mjs     the homepage sky -> public/assets/images/og-sky.png (share card)
+  static-server.mjs     tiny static server for dist/
+tests/visual/           Playwright: pages (baselines), layout, nojs, motion, smoke, static-server
 ```
 
-The build produces seven pages: `/`, `/game/`, `/notes/`, three note detail pages, and `/resume/`. The four redirect stubs under `public/` are the pre-Astro URLs; they are kept so old links and search results do not 404, and they all now land on the home page because the pages they used to point at no longer exist.
+## Updating the numbers (the snapshot)
 
-`sitemap.xml` is not committed — `@astrojs/sitemap` generates `dist/sitemap-index.xml` (and `dist/sitemap-0.xml`) at build time.
+Every number that changes lives in `src/data/site.json` under `snapshot`. They are a dated snapshot, and the
+page says so ("Snapshot 2026-12-16", "numbers are a dated snapshot, not live").
 
-Active nav state is server-rendered: `Nav.astro` sets `aria-current="page"` on the current link, and the stylesheet keys the visible state off that same attribute. There is no JavaScript involved and no mobile menu — the nav is a single row that wraps.
+1. Edit `snapshot` together:
+   - `date`: the day the numbers were true, ISO (`2026-12-23`).
+   - `clipperTests`: Stream Clipper's test count.
+   - `calls`: every graded Waiver Lab call, **in the order the calls were made**, `1` = right, `0` = missed.
+     Append new calls at the end. The record ("10 / 19"), the caption and the moons in the sky are all
+     computed from this list. Never add names.
+2. `npm run build`. A value of the wrong shape, an unknown node or a status mismatch fails the build with a
+   message naming the field.
+3. Regenerate the baselines that show the numbers and look at them before committing:
+   `npx playwright test --update-snapshots`, then `npx playwright test` twice.
+4. Optional: `npm run build:og` if the hero changed, `npm run build:resume` if the résumé changed, then
+   `npm run build` again so `dist/` carries the new files.
 
-## Local development
+## Flipping the season
 
-One-time:
+`"season": "in" | "off"` at the top of `site.json`. Switched by hand, never by date (DESIGN.md).
 
-```bash
-npm install
-```
+- `in`: The Waiver Lab and its pipeline show **live** (closed ring, "In season"); the receipts caption says
+  "graded so far".
+- `off`: both show **off season** (dashed ring, "Off season"); the caption says "Final record."
 
-Then in two terminals (or just rebuild after each edit):
+Statuses written `"season"` in `site.json` and `graph.json` follow this flag; `"live"` and `"build"` don't.
+Change the flag, build, regenerate the baselines (step 3 above).
 
-```bash
-# rebuild CSS on save
-npm run watch:css
+## Commands
 
-# Astro dev server with hot reload
-npm run astro:dev
-```
+| Command | What |
+|---|---|
+| `npm run build` | `astro build`, then `check:links` and `check:privacy` (CI runs exactly this) |
+| `npm run visual` | Playwright suite against `dist/` (serves it on :3000 itself) |
+| `npm run build:resume` | Print `/resume/` to `public/resume.pdf`; fails unless fonts load and it's 1 page |
+| `npm run build:og` | Render the share card |
+| `npm run serve:dist` | Serve `dist/` on :3000 |
+| `npm run astro:dev` | Astro dev server |
 
-Open <http://localhost:4321/> (Astro's default dev port).
+## Tests
 
-## Build for deploy
+`npm run build && npm run visual`. Full-page baselines are zero-tolerance and Windows-only
+(`*-win32.png`, Tim's machine); the sky canvas is masked in them and checked separately in `motion.spec.js`.
+Reduced motion is on for the whole suite (`contextOptions`), so the sky draws one still frame.
 
-```bash
-npm run build
-```
+## Privacy
 
-This chains `check:css` (fails if the committed stylesheet is stale) → `build:css` (rebuilds `public/assets/css/tailwind.css`) → `npx astro build` (renders `src/` to `dist/`) → `check:links` (verifies every internal link/asset reference in `dist/` resolves). All four must pass; the committed `public/assets/css/tailwind.css` should always match a fresh `build:css` output.
-
-Rebuild the résumé PDF (not part of CI — needs a local Chrome install):
-
-```bash
-npm run build:resume
-```
-
-## Visual regression suite
-
-`tests/visual/` screenshots all seven pages at desktop (1440×900) and mobile (390×844) and compares them against committed baselines at **zero tolerance** — `threshold: 0`, `maxDiffPixelRatio: 0`. Any pixel change fails.
-
-The Playwright config has no `webServer` block, so it will not start anything for you. Build first and serve `dist/` on port 3000 yourself:
-
-```bash
-npm run build
-npm run serve:dist        # node scripts/static-server.mjs dist 3000
-npm run visual            # in a second terminal
-```
-
-Because tolerance is zero, anything nondeterministic in a page will fail the suite intermittently rather than loudly. Sort keys are the usual culprit: give every list a total ordering rather than one that can tie. When a change is *meant* to alter the rendering, re-record deliberately with `npx playwright test --update-snapshots` and check that the committed baseline diff shows only the intended change.
+This repo is public. `scripts/check-privacy.mjs` runs on every build and fails on private IPs, `.ts.net`
+names, email addresses, home-directory paths and dollar amounts in `dist/` and `src/data/`. Names of private
+projects and people can't be listed here (the list would publish them): they live in a git-ignored
+`.privacy-terms.local` (one term per line) on Tim's machine and in the `PRIVACY_TERMS` repository secret for
+CI. A match prints only the term's number.
 
 ## Deploy
 
-Pushes to `main` are built and published by `.github/workflows/deploy.yml` via GitHub Actions → GitHub Pages (`npm ci` → `npm run build` → upload `dist/`). The `public/CNAME` file (copied to `dist/CNAME` by the build) pins the custom domain `www.timothycreekmore.com`.
-
-## TODO assets
-
-- The site ships no images at all. `/game/` in particular describes geometry-shader grass, low-poly water, and visual polish while showing none of it. Screenshots or a short capture from the Unity and Godot projects are the cheapest large improvement available.
-- `og:image` is currently an SVG (`public/assets/images/og-card.svg`), which most social platforms will not render. A 1200×630 PNG is needed for link previews to work.
-
-## Analytics (opt-in)
-
-No analytics ship by default. `hub-nav.js` already binds click events on any element carrying a `data-analytics` attribute and forwards them to `window.plausible` if it exists, so adding [Plausible](https://plausible.io/) is just a matter of loading it — drop this into `BaseLayout.astro` and `ResumeLayout.astro`:
-
-```html
-<script defer data-domain="timothycreekmore.com" src="https://plausible.io/js/script.js"></script>
-```
-
-[Umami](https://umami.is/) (self-hostable) works the same way.
+Push to `main` runs `.github/workflows/deploy.yml`: `npm ci`, `npm run build`, upload `dist/` to Pages.
+Work goes feature branch → `dev` → `main`.

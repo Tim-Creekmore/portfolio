@@ -102,3 +102,7 @@ game/.claude/worktrees/
 
 # Claude Code session scratch and worktrees
 .claude/
+
+# Private term list for scripts/check-privacy.mjs (never commit)
+.privacy-terms.local
+STATUS.md

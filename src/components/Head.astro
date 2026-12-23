@@ -1,0 +1,57 @@
+---
+// Everything in <head> except the page's own styles: meta, share card, fonts, structured data.
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+const { title, description, noindex = false } = Astro.props;
+
+// New filename, so caches holding the old card don't serve it for new shares. Made by build-og-card.mjs.
+const SHARE_IMAGE = '/assets/images/og-sky.png';
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImage = new URL(SHARE_IMAGE, Astro.site).toString();
+// A node: pearl core, champagne ring, on black.
+const favicon =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23C9A77C' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ECE9E2'/%3E%3C/svg%3E";
+
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Tim Creekmore',
+  alternateName: 'Timothy Creekmore',
+  url: 'https://www.timothycreekmore.com/',
+  sameAs: [
+    'https://github.com/Tim-Creekmore',
+    'https://www.youtube.com/@Phluu_',
+    'https://youtube.com/@TheWaiverLab.Sports',
+  ],
+};
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="theme-color" content="#000000" />
+<meta name="color-scheme" content="dark" />
+{noindex && <meta name="robots" content="noindex" />}
+{!noindex && <link rel="canonical" href={canonical} />}
+<link rel="icon" href={favicon} />
+<link rel="preload" href="/fonts/jura-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Tim Creekmore" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Tim Creekmore: a map of the real system, drawn as stars on black." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+
+<script type="application/ld+json" set:html={JSON.stringify(person).replace(/</g, '\\u003c')} />

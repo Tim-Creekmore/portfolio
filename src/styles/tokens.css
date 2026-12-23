@@ -1,0 +1,29 @@
+/* DESIGN.md, as custom properties. Colour, type and layout values live here and nowhere else. */
+:root {
+  --bg: #000;
+  --ink: #ece9e2;        /* pearl: headings, values, links, node labels */
+  --ink-muted: #b7b4ad;  /* body text, 9.9:1 on black */
+  --ink-faint: #85837d;  /* micro labels, 5.6:1 on black */
+  --line: rgba(236, 233, 226, 0.14);
+
+  /* champagne: the only accent. Only ever a 1px line or a ring, never text, a fill or a background. */
+  --accent-lo: #a8865c;
+  --accent: #c9a77c;
+  --accent-hi: #f1ddb9;
+  --accent-h: linear-gradient(90deg, var(--accent-lo), var(--accent) 35%, var(--accent-hi) 60%, var(--accent));
+  --accent-v: linear-gradient(180deg, var(--accent-lo), var(--accent) 35%, var(--accent-hi) 60%, var(--accent));
+
+  --font-display: "Saira Numerals", "Jura", "Segoe UI", sans-serif;
+  --font-text: "Hanken Grotesk", "Segoe UI", sans-serif;
+
+  --gutter: 9vw;
+  --col: min(25rem, 32vw);
+  --map-h: 34svh;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --gutter: 1.5rem;
+    --col: 100%;
+  }
+}

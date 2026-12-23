@@ -31,6 +31,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Private-term list for scripts/check-privacy.mjs (repo secret; empty = pattern checks only)
+          PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

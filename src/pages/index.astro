@@ -1,106 +1,92 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Nav from '../components/Nav.astro';
-import Footer from '../components/Footer.astro';
-import { getCollection, render } from 'astro:content';
-import { sortNotes, formatNoteDate } from '../lib/notes';
+import Layout from '../layouts/Layout.astro';
+import SkyCanvas from '../components/SkyCanvas.astro';
+import Section from '../components/Section.astro';
+import Unit from '../components/Unit.astro';
+import ChannelUnit from '../components/ChannelUnit.astro';
+import Legend from '../components/Legend.astro';
+import Tally from '../components/Tally.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { getSite } from '../lib/site';
 
-const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const rendered = await Promise.all(projects.map(async (p) => ({ data: p.data, Content: (await render(p)).Content })));
-
-const notes = sortNotes(await getCollection('notes'));
+const site = getSite();
+const [phluu, waiver] = site.channels;
+const clipper = site.unit('clipper');
+const pipeline = site.unit('pipeline');
+const homelab = site.unit('homelab');
+const { right, graded } = site.receipts;
+const off = site.season === 'off';
+const STOPS = 7; // sections after the hero; the readout counts "01 / 07" … "07 / 07"
 ---
-<BaseLayout
-  title="Timothy Creekmore — Software Developer"
-  description="Software developer at Lifeplus. Production systems, game engine work on my own time, and short write-ups on what actually broke."
-  ogTitle="Timothy Creekmore — Software Developer"
-  ogDescription="Production systems, game engine work on my own time, and short write-ups on what actually broke."
-  ogType="profile"
+<Layout
+  title="Tim Creekmore — phluu., The Waiver Lab, and the machines behind them"
+  description="Tim Creekmore makes phluu. and The Waiver Lab on YouTube, and built the machines behind them. This page is a map of how it all connects."
+  skipTo="#channels"
+  skipLabel="Skip to channels"
+  bodyClass="sky-page"
 >
-  <div class="grid-field" aria-hidden="true"></div>
-  <Nav active="work" />
+  <SkyCanvas stops={STOPS} first="The whole system" />
 
-  <main id="main-content" class="max-w-3xl mx-auto px-6">
+  <main id="main">
+    <Section id="top" class="hero" focus="all" name="The whole system">
+      <h1>Tim<br /> Creekmore</h1>
+      <p class="pitch"><em>{site.person.pitchLead}</em> {site.person.pitchRest.replace(/ (\S+)$/, '\u00a0$1')}</p>
+      <p class="stamp">A map of the real system<br />Scroll and the camera follows</p>
+    </Section>
 
-    <header class="pt-16 pb-14">
-      <p class="eyebrow mb-4">Software developer · Lifeplus</p>
-      <h1 class="text-4xl md:text-5xl mb-5">
-        I build the boring parts properly.
-      </h1>
-      <p class="text-gray-600 leading-relaxed max-w-xl">
-        Production software at Lifeplus, game engine work on my own time, and short write-ups on what actually broke.
-      </p>
-    </header>
+    <Section id="channels" focus="channels" name="Channels" num="01" label="Channels">
+      <ChannelUnit {...phluu} wideHandle />
+      <ChannelUnit {...waiver} />
+    </Section>
 
-    <section aria-labelledby="work-heading" class="rule pt-8">
-      <h2 id="work-heading" class="eyebrow mb-8">Selected work</h2>
-      {rendered.map((p) => (
-        <article class="grid grid-cols-1 sm:grid-cols-[5rem_1fr] gap-2 sm:gap-5 pb-10 mb-10 rule-b">
-          <div class="rail sm:pr-3">
-            <span>{p.data.org ?? 'Personal'}</span><span>{p.data.period}</span>
-          </div>
-          <div>
-            <h3 class="text-lg font-semibold text-gray-900 mb-3">{p.data.title}</h3>
-            <div class="prose-entry text-sm text-gray-700 leading-relaxed"><p.Content /></div>
-            <p class="tick mt-4">{p.data.tech.join(' · ')}</p>
-            {p.data.link && <p class="mt-2 text-sm"><a href={p.data.link.href} class="text-teal-600 hover:underline">{p.data.link.label} &rarr;</a></p>}
-          </div>
-        </article>
-      ))}
-    </section>
+    <Section id="machines" focus="wiring" name="The wiring" num="02" label="The machines">
+      <Unit title="What runs what" say="The same map, put in order. Two machines do the repeating work, each on its own computer. phluu. is made by hand.">
+        <Legend />
+      </Unit>
+    </Section>
 
-    <section aria-labelledby="notes-heading" class="rule pt-8">
-      <h2 id="notes-heading" class="eyebrow mb-8">Field notes</h2>
-      <ul class="space-y-5 list-none p-0">
-        {notes.map((n) => (
-          <li>
-            <a href={`/notes/${n.id.replace(/\.mdx?$/, '')}/`} class="block group">
-              <span class="text-base font-semibold text-gray-900 group-hover:text-teal-600 transition">{n.data.title}</span>
-              <span class="block text-sm text-gray-600 mt-1">{n.data.summary}</span>
-              <span class="tick block mt-1">{formatNoteDate(n.data.pubDate)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Section id="stream-clipper" focus="clipper" name={clipper.name} num="03" label="The machines">
+      <Unit title={clipper.title} say={clipper.say} specs={clipper.specs} />
+    </Section>
 
-    <section aria-labelledby="about-heading" class="rule pt-8">
-      <h2 id="about-heading" class="eyebrow mb-6">About</h2>
-      <div class="text-gray-700 leading-relaxed space-y-4 max-w-xl">
-        <p>I write production software at Lifeplus — features, internal tooling and workflow support on a real team, shipping into a system where a wrong result means goods go to the wrong place.</p>
-        <p>Before that I studied Computer Science and Data Science at Lyon College, and spent seven years repairing appliances. That second one turns out to matter more than it sounds: diagnosis under uncertainty, and the discipline not to trust your first theory.</p>
-      </div>
-    </section>
+    <Section id="pipeline" focus="pipeline" name={pipeline.name} num="04" label="The machines">
+      <Unit title={pipeline.title} say={pipeline.say} specs={pipeline.specs} />
+    </Section>
 
-    <section id="contact" aria-labelledby="contact-heading" class="rule pt-8 pb-4">
-      <h2 id="contact-heading" class="eyebrow mb-6">Contact</h2>
-      <p class="text-gray-700 mb-4 max-w-xl">Open to talking about software, data work, or systems problems.</p>
-      <p class="text-sm">
-        <a id="contact-email" href="#contact" data-user="timcreekmore2002" data-domain="gmail.com" class="text-teal-600 hover:underline">click to reveal email</a>
-        <span class="text-gray-400 mx-2">·</span>
-        <a href="/resume.pdf" class="text-teal-600 hover:underline">Résumé (PDF)</a>
-      </p>
-    </section>
+    <Section id="homelab" focus="homelab" name={homelab.name} num="05" label="Homelab">
+      <Unit title={homelab.title} say={homelab.say} specs={homelab.specs} />
+    </Section>
 
+    <Section id="receipts" class="receipts" focus="receipts" name="Receipts" num="06" label="Receipts">
+      <Tally right={right} graded={graded} />
+      <p class="cap">{off ? `Calls right, of ${graded} graded. Final record.` : `Calls right, of ${graded} graded so far.`}</p>
+      <p class="say">The Waiver Lab logs every call before the games and grades it after. Misses stay in the count.</p>
+      <p class="handle">Snapshot {site.snapshotDate}<br />Moons are in the order the calls were made<br />Hollow moon = a miss</p>
+    </Section>
+
+    <Section id="operator" class="op" focus="end" name="Operator" num="07" label="Operator">
+      <p>I spent years repairing appliances before I started building machines out of software.</p>
+      <p>Same job, really. Find out why it stopped, then make it keep running.</p>
+      <SiteFooter links={site.links} note={`${site.person.name} · numbers are a dated snapshot, not live`} />
+    </Section>
   </main>
-  <Footer />
+</Layout>
 
-  <script slot="scripts" is:inline>
-    (function () {
-      var el = document.getElementById('contact-email');
-      if (!el) return;
-      var reveal = function () {
-        var addr = el.dataset.user + '@' + el.dataset.domain;
-        el.href = 'mailto:' + addr;
-        el.textContent = addr;
-        el.removeEventListener('mouseenter', reveal);
-        el.removeEventListener('focus', reveal);
-      };
-      el.addEventListener('mouseenter', reveal);
-      el.addEventListener('focus', reveal);
-      el.addEventListener('click', function (e) {
-        if (el.getAttribute('href') === '#contact') { e.preventDefault(); reveal(); }
-      });
-    })();
-  </script>
-</BaseLayout>
+<style is:global>
+  /* homepage-only text roles; these sit inside Section components, so they're global but namespaced */
+  .sky-page .cap { margin-top: 2.4rem; font: 400 1.1875rem/1.45 var(--font-display); color: var(--ink); max-width: 17em; }
+  .sky-page .receipts .say { margin-top: 1rem; max-width: 24em; }
+  .sky-page .receipts .handle { line-height: 1.9; }
+  .sky-page .op > p { font: 300 clamp(1.35rem, 1.75vw, 1.7rem)/1.4 var(--font-display); color: var(--ink); max-width: 19em; }
+  .sky-page .op > p + p { margin-top: 1.1rem; color: var(--ink-muted); }
+  .sky-page .op footer { margin-top: 5rem; }
+
+  @media (max-width: 860px) {
+    .sky-page .hero { padding: 1.6rem 1.5rem 0; }
+    .sky-page #channels { padding-top: 1.6rem; }
+    .sky-page #channels h2 { position: absolute; left: -999px; }
+    .sky-page .cap { font-size: 1.125rem; }
+    .sky-page .op > p { font-size: 1.3rem; }
+    .sky-page .op footer { margin-top: 3.4rem; }
+  }
+</style>

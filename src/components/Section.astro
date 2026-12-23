@@ -1,0 +1,17 @@
+---
+// One stop on the homepage: a section the sky camera frames. focus = the graph cluster it frames,
+// name = what the readout says while it's in view.
+interface Props {
+  id: string;
+  focus: string;
+  name: string;
+  num?: string;
+  label?: string;
+  class?: string;
+}
+const { id, focus, name, num, label, class: cls } = Astro.props;
+---
+<section id={id} class:list={['stop', cls]} data-focus={focus} data-name={name}>
+  {label && <h2><b>{num}</b>{label}</h2>}
+  <slot />
+</section>
