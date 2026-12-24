@@ -2,7 +2,9 @@
 //
 //   npm run sync:receipts                        newest receipts-YYYY-MM-DD.json in the default folder
 //   npm run sync:receipts -- <file or folder>    a given file, or the newest one in a given folder
-//   npm run sync:receipts -- --update-snapshot   also rewrite snapshot.calls in src/data/site.json
+//   npm run sync:receipts -- --update-snapshot   also rewrite snapshot.calls (and snapshot.date) in site.json
+//   npm run sync:receipts -- --no-regrade        refuse (write nothing) if a call already graded in
+//                                                src/data/receipts.json changed its result or disappeared
 //
 // The default folder is the fantasy-football repo's reports/public/ under ~/repos; RECEIPTS_SOURCE
 // (file or folder) overrides it, and a path argument overrides both.
@@ -13,7 +15,11 @@
 // stable, so calls made the same day keep the source's order (the order the sky's moons use).
 //
 // The build cross-checks the graded calls against snapshot.calls in site.json and fails if they disagree;
-// --update-snapshot makes them agree (1 = hit, in call order).
+// --update-snapshot makes them agree (1 = hit, in call order) and moves snapshot.date up to the receipts
+// file's date (never back). That date is the honest one: the source carries no date of its own (only
+// data_through_week), and its file is named for the day the calls were graded, which is the day the record
+// was true. The nightly site-sync job runs --update-snapshot --no-regrade, so a regrade of an old call
+// stops the job for a human instead of quietly rewriting the published record.
 
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -26,6 +32,7 @@ const FILE = /^receipts-(\d{4}-\d{2}-\d{2})\.json$/;
 
 const args = process.argv.slice(2);
 const updateSnapshot = args.includes('--update-snapshot');
+const noRegrade = args.includes('--no-regrade');
 const given = args.find((a) => !a.startsWith('--'));
 const source = given ?? process.env.RECEIPTS_SOURCE ?? DEFAULT_SOURCE;
 
@@ -89,6 +96,16 @@ const out = {
   open,
 };
 const target = join(root, 'src', 'data', 'receipts.json');
+if (noRegrade && existsSync(target)) {
+  const key = (c) => [c.made_on, c.name, c.category, c.window.join('-')].join('|');
+  const now = new Map(graded.map((c) => [key(c), c.hit]));
+  const before = JSON.parse(readFileSync(target, 'utf8'));
+  const changed = before.graded.filter((c) => now.get(key(c)) !== c.hit);
+  if (changed.length) {
+    die(`--no-regrade: ${changed.length} call(s) already graded in src/data/receipts.json changed or disappeared (first: ${changed[0].made_on} ${changed[0].category}); nothing written. Check the grading, then sync by hand.`);
+  }
+  if (before.date > date) die(`--no-regrade: ${basename(file)} is older than src/data/receipts.json (${before.date}); nothing written`);
+}
 // One call per line, so a new week's sync reads as a short diff.
 const list = (xs) => (xs.length ? `[\n${xs.map((c) => `    ${JSON.stringify(c)}`).join(',\n')}\n  ]` : '[]');
 const text = `{
@@ -111,9 +128,13 @@ const current = JSON.parse(siteText).snapshot.calls;
 if (updateSnapshot) {
   const re = /("calls":\s*)\[[^\]]*\]/;
   if (!re.test(siteText)) die('could not find snapshot.calls in site.json');
-  writeFileSync(sitePath, siteText.replace(re, `$1[${calls.join(', ')}]`));
-  console.log(`sync-receipts: snapshot.calls in site.json set to ${hits} / ${calls.length}`);
+  let next = siteText.replace(re, `$1[${calls.join(', ')}]`);
+  const dateRe = /("snapshot":\s*\{[^}]*?"date":\s*)"(\d{4}-\d{2}-\d{2})"/;
+  const was = next.match(dateRe)?.[2] ?? die('could not find snapshot.date in site.json');
+  if (date > was) next = next.replace(dateRe, `$1"${date}"`);
+  if (next !== siteText) writeFileSync(sitePath, next);
+  console.log(`sync-receipts: snapshot.calls in site.json set to ${hits} / ${calls.length}; snapshot.date ${date > was ? `${was} -> ${date}` : `stays ${was}`}`);
 } else if (current.join() !== calls.join()) {
   console.warn('sync-receipts: snapshot.calls in site.json disagrees with these receipts; the build will fail.');
-  console.warn('  Run again with --update-snapshot (and update snapshot.date), or fix site.json by hand.');
+  console.warn('  Run again with --update-snapshot (it moves snapshot.date too), or fix site.json by hand.');
 }
