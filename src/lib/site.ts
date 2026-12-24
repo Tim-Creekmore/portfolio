@@ -14,6 +14,7 @@ import gitJson from '../data/git-activity.json';
 import receiptsFixture from '../data/fixtures/receipts.json';
 import gitFixture from '../data/fixtures/git-activity.json';
 import snapshotFixture from '../data/fixtures/snapshot.json';
+import { traceCall, type TraceSrc } from './trace';
 import { siteSchema, graphSchema, receiptsSchema, gitSchema, GIT_REPOS, type Site, type Graph, type Receipts, type CallCategory, type GitActivity } from './schemas';
 
 export type Status = 'live' | 'build' | 'off';
@@ -196,6 +197,14 @@ export const CALL: Record<CallCategory, { word: string; hit: string }> = {
 };
 const ORDER: CallCategory[] = ['start', 'sit', 'add', 'stash', 'fake_breakout', 'pass'];
 
+// The graph as the trace model reads it (src/lib/trace.ts): names and kinds, and every wire that isn't "built with".
+export function traceGraph() {
+  return {
+    node: Object.fromEntries(graph.nodes.map((n) => [n.id, [n.label.replace(' · planned', ''), n.kind]])) as Record<string, [string, string]>,
+    wire: Object.fromEntries(graph.edges.filter((e) => e.style !== 'uses').map((e) => [`${e.from}>${e.to}`, [e.style, e.label ?? '']])) as Record<string, [string, string]>,
+  };
+}
+
 // For /receipts: every call by name, graded and open, plus the record by kind of call.
 export function getReceipts() {
   const row = (c: Receipts['open'][number]) => ({
@@ -208,8 +217,22 @@ export function getReceipts() {
     weeks: c.window[0] === c.window[1] ? `Week ${c.window[0]}` : `Weeks ${c.window[0]}–${c.window[1]}`,
     youtube: c.youtube,
   });
-  const graded = receipts.graded.map((c) => ({ ...row(c), result: c.hit ? ('hit' as const) : ('miss' as const) }));
-  const open = receipts.open.map((c) => ({ ...row(c), result: 'open' as const }));
+  // TRACE (DESIGN.md "TRACE"): each call's thread, from the shared model. A call's day can be older than
+  // any feed window, so this reads the dated files directly: calls per day from this file, commits per day
+  // from git-activity.json (nothing outside its from..as_of range).
+  const all = [...receipts.graded, ...receipts.open];
+  const src: TraceSrc<string> = {
+    num: (key, day) =>
+      key === 'pipeline>receipts' ? all.filter((c) => c.made_on === day).length
+      : key === 'git:pipeline' && day >= git.from && day <= git.as_of ? git.repos.pipeline.days[day] ?? 0
+      : null,
+    jobs: () => [],
+    ...traceGraph(),
+  };
+  const thread = (c: Receipts['open'][number], result: 'hit' | 'miss' | 'open') =>
+    traceCall(src, { made: c.made_on, result, lastWeek: c.window[1], youtube: c.youtube }, { date: receipts.date, throughWeek: receipts.data_through_week }).steps;
+  const graded = receipts.graded.map((c) => { const result = c.hit ? ('hit' as const) : ('miss' as const); return { ...row(c), result, thread: thread(c, result) }; });
+  const open = receipts.open.map((c) => ({ ...row(c), result: 'open' as const, thread: thread(c, 'open') }));
   const hits = graded.filter((c) => c.result === 'hit').length;
   const present = new Set([...receipts.graded, ...receipts.open].map((c) => c.category));
   return {

@@ -1,6 +1,8 @@
 ---
 // Every Waiver Lab call by name: the record, then the open calls, then the graded ones in call order.
 // No sky (DESIGN.md "Other pages"). NFL players are named here and only here (DESIGN.md "Truth rules").
+// Each row is a <details>: its thread (TRACE A, DESIGN.md "TRACE") is in the HTML, built by src/lib/trace.ts,
+// and opens with JavaScript off. The script at the bottom only stands it beside the list on wide screens.
 import Layout from '../../layouts/Layout.astro';
 import Tally from '../../components/Tally.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
@@ -17,17 +19,32 @@ const lists: { id: string; num: string; label: string; say: string; rows: Row[] 
     id: 'open',
     num: '02',
     label: 'Open',
-    say: `Logged before the games, not graded yet. Each one is graded after its last week is played.`,
+    say: `Logged before the games, not graded yet. Each one is graded after its last week is played. Tap a call to see what made it.`,
     rows: r.open,
   },
   {
     id: 'graded',
     num: '03',
     label: 'Graded',
-    say: 'In the order I made them, the same order as the moons on the home page.',
+    say: 'In the order I made them, the same order as the moons on the home page. Tap a call to see what made it.',
     rows: r.graded,
   },
 ];
+// One thread as a plain string (set:html): no per-element scope attributes, so 30 threads stay small. Its
+// styles below are :global under .thread for the same reason.
+const isDate = (v: string) => /^\d{4}-\d\d-\d\d$/.test(v);
+const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function thread(t: Row['thread'], title: string) {
+  const items = t.map((s, i) => {
+    // the wire that comes in from the station above, and the one that leaves for the next
+    const next = t[i + 1], inS = s.leaf ? 'auto' : s.style, outS = next ? (next.leaf ? 'auto' : next.style) : '';
+    const label = next && !next.leaf ? next.label : '';
+    const nd = s.mark ? `<i class="nd rec ${s.mark}"></i>` : s.leaf ? '<i class="tick"></i><i class="nd dot"></i>' : '<i class="nd ring"></i>';
+    const facts = s.facts.map(([v, l]) => `<p class="fx">${!v ? `<span>${esc(l)}</span>` : isDate(v) ? `<span>${esc(l)}</span> <b>${v}</b>` : `<b>${esc(v)}</b> <span>${esc(l)}</span>`}</p>`).join('');
+    return `<li class="st${s.leaf ? ' leaf' : ''}${s.leaf && !next?.leaf ? ' lastleaf' : ''}" style="--i:${i}" data-in="${inS}" data-out="${outS}">${nd}<div class="bd"><p class="nm">${esc(s.name)}<span>${esc(s.kind)}</span></p>${facts}</div>${label ? `<span class="wl">${esc(label)}</span>` : ''}</li>`;
+  }).join('');
+  return `<p class="th-h"><span>Trace · ${title}</span><span>Read down = back</span></p><ol>${items}</ol><p class="th-end" style="--i:${t.length}"><button type="button" data-close>Close the trace</button></p>`;
+}
 ---
 <Layout
   title="Receipts — Tim Creekmore"
@@ -63,15 +80,20 @@ const lists: { id: string; num: string; label: string; say: string; rows: Row[] 
         <h2 id={`g-${l.id}`}><b>{l.num}</b>{l.label}</h2>
         <p class="say">{l.say}</p>
         <ol class="calls">
-          {l.rows.map((c) => (
+          {l.rows.map((c, n) => (
             <li class:list={['call', c.result]}>
-              <span class="made"><span class="lbl">Made </span><span class="d">{c.made}</span></span>
-              <span class="who"><span class="name">{c.name}</span> <span class="tp">{c.team} · {c.position}</span></span>
-              <span class="what">
-                <span class="c">{c.call}</span> <span class="wk">{c.weeks}</span>
-                {!c.youtube && <> <span class="noyt">Not on YouTube</span></>}
-              </span>
-              <span class="res"><i aria-hidden="true"></i>{WORD[c.result]}</span>
+              <details name="call">
+                <summary class="row">
+                  <span class="made"><span class="lbl">Made </span><span class="d">{c.made}</span></span>
+                  <span class="who"><span class="name">{c.name}</span> <span class="tp">{c.team} · {c.position}</span></span>
+                  <span class="what">
+                    <span class="c">{c.call}</span> <span class="wk">{c.weeks}</span>
+                    {!c.youtube && <> <span class="noyt">Not on YouTube</span></>}
+                  </span>
+                  <span class="res"><i aria-hidden="true"></i>{WORD[c.result]}</span>
+                </summary>
+                <div class="thread" set:html={thread(c.thread, c.result === 'open' ? 'open call' : `call ${n + 1} of ${graded}`)} />
+              </details>
             </li>
           ))}
         </ol>
@@ -80,6 +102,46 @@ const lists: { id: string; num: string; label: string; say: string; rows: Row[] 
 
     <SiteFooter links={site.links} home note={`Snapshot ${r.date} · not live`} />
   </main>
+  <script>
+    // TRACE A. The threads are already in the page and open by themselves (<details>). This adds four things:
+    // one open at a time where name="" isn't supported, Esc and "Close the trace", the row staying under the
+    // finger when a thread above it closes, and on wide screens the one line that joins the row to its thread.
+    const root = document.documentElement, wide = matchMedia('(min-width: 1280px)');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const all = [...document.querySelectorAll<HTMLDetailsElement>('.call details')];
+    root.classList.add('th-js');
+    document.body.insertAdjacentHTML('beforeend', '<svg id="th-join" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none"><path pathLength="1" style="fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:1"/></svg>');
+    const join = document.querySelector('#th-join path')!;
+    const box = (e: Element, s: string) => e.querySelector(s)!.getBoundingClientRect();
+    let cur: HTMLDetailsElement | null = null, was = 0;
+    function place() {
+      let d = '';
+      if (cur && wide.matches) {
+        const a = box(cur, '.res i'), b = box(cur, '.nd'), r = cur.getBoundingClientRect().right, y = b.top + b.height / 2;
+        d = `M${r + 10} ${a.top + a.height / 2}H${r + 56}V${y}H${b.left - 8}`;
+      }
+      join.setAttribute('d', d);
+    }
+    const shut = () => { if (cur) { const s = cur.querySelector('summary')!; cur.open = false; s.focus(); } };
+    document.addEventListener('click', (e) => {
+      const t = e.target as Element, s = t.closest('.call summary');
+      if (s) was = s.getBoundingClientRect().top;
+      if (t.closest('[data-close]')) shut();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(); });
+    for (const d of all) d.addEventListener('toggle', () => {
+      if (d.open) {
+        for (const o of all) if (o !== d) o.open = false;
+        cur = d;
+        if (!wide.matches) scrollBy(0, d.getBoundingClientRect().top - was);
+        place();
+        if (!still && wide.matches) join.animate({ strokeDashoffset: [1, 0] }, { duration: 500, easing: 'ease-in-out' });
+      } else if (cur === d) { cur = null; place(); }
+      root.classList.toggle('th-on', !!cur);
+    });
+    addEventListener('scroll', place, { passive: true });
+    addEventListener('resize', place);
+  </script>
 </Layout>
 
 <style>
@@ -98,8 +160,11 @@ const lists: { id: string; num: string; label: string; say: string; rows: Row[] 
 
   /* one call per row: date made, player, call and its weeks, result. No table, so phones reflow. */
   .calls { list-style: none; margin: 2.4rem 0 0; padding: 0; }
-  .call { display: grid; grid-template-columns: 6.6rem 1fr 9.5rem 4.2rem; column-gap: 1.3rem; align-items: start; padding: 1.1rem 0; border-top: 1px solid var(--line); font-size: 1.0625rem; }
+  .call { border-top: 1px solid var(--line); }
   .call:last-child { border-bottom: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 6.6rem 1fr 9.5rem 4.2rem; column-gap: 1.3rem; align-items: start; padding: 1.1rem 0; font-size: 1.0625rem; list-style: none; cursor: pointer; }
+  .row::-webkit-details-marker { display: none; }
+  .row:focus-visible { outline: 1px solid var(--ink); outline-offset: 6px; }
   .made, .who, .what { display: flex; flex-direction: column; gap: 0.3rem; }
   .lbl, .tp, .wk, .noyt, .res { font: 500 0.6875rem/1.5rem var(--font-display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-faint); }
   .lbl, .tp, .wk, .noyt { line-height: 1; }
@@ -114,13 +179,74 @@ const lists: { id: string; num: string; label: string; say: string; rows: Row[] 
   .open .res { color: var(--ink-faint); }
   .open .res i { border-style: dotted; border-color: var(--ink-faint); }
 
+  /* ---- TRACE A, the thread: the path that made the call, walked backwards, top to bottom ---- */
+  /* the traced row's result mark wears the champagne ring a focused node wears */
+  .call [open] .res i { outline: 1px solid var(--accent); outline-offset: 4px; }
+  .thread { --x: 7px; --step: 0.24s; padding: 0.9rem 0 1.6rem; }
+  .thread :global(ol) { list-style: none; margin: 0; padding: 0; }
+  .thread :global(.th-h), .thread :global(.nm span), .thread :global(.fx span), .thread :global(.wl) { font: 500 0.6875rem/1.5rem var(--font-display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-faint); }
+  .thread :global(.th-h) { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.3rem; }
+  .thread :global(.st) { position: relative; padding: 0 0 2.5rem 2.6rem; min-height: 3.4rem; }
+  .thread :global(.st:last-child) { padding-bottom: 0; }
+  /* the wire up to the station before (::before) and down to the next (::after). The line code of every
+     page: solid = runs on its own, dashed = by hand, dotted = on a timer. "Runs on" is a plain hairline. */
+  .thread :global(.st::before), .thread :global(.st::after) { content: ""; position: absolute; left: var(--x); width: 1px; background: var(--accent); }
+  .thread :global(.st::before) { top: 0; height: 0.75rem; }
+  .thread :global(.st::after) { top: 0.75rem; bottom: 0; }
+  .thread :global(.st:first-child::before), .thread :global(.st:last-child::after) { display: none; }
+  .thread :global(.st[data-in="hand"]::before), .thread :global(.st[data-out="hand"]::after) { background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 11px); }
+  .thread :global(.st[data-in="watch"]::before), .thread :global(.st[data-out="watch"]::after) { background: repeating-linear-gradient(180deg, var(--accent) 0 1px, transparent 1px 5px); }
+  .thread :global(.st[data-in="host"]::before), .thread :global(.st[data-out="host"]::after) { background: var(--line); }
+  .thread :global(.nd) { position: absolute; left: 0; top: 0.75rem; transform: translateY(-50%); }
+  .thread :global(.nd.rec) { left: 1px; display: block; width: 0.8em; height: 0.8em; border: 1px solid var(--ink); border-radius: 50%; outline: 1px solid var(--accent); outline-offset: 4px; background-clip: padding-box; font-size: 1.0625rem; }
+  .thread :global(.nd.rec.hit) { background-color: var(--ink); }
+  .thread :global(.nd.rec.open) { border-style: dotted; border-color: var(--ink-faint); }
+  .thread :global(.nd.ring) { width: 15px; height: 15px; border: 1px solid var(--accent); border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 2.5px, #000 3px); }
+  .thread :global(.nd.dot) { left: 1.5rem; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+  .thread :global(.st.leaf) { padding-bottom: 1.1rem; min-height: 0; }
+  .thread :global(.st.leaf .tick) { position: absolute; left: var(--x); top: 0.75rem; width: 1.1rem; height: 1px; background: var(--accent); }
+  .thread :global(.st.leaf.lastleaf) { padding-bottom: 2.5rem; }
+  .thread :global(.nm) { font: 400 1rem/1.5rem var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
+  .thread :global(.nm span) { margin-left: 0.7em; }
+  .thread :global(.fx) { font: 400 1rem/1.6rem var(--font-display); letter-spacing: 0.02em; color: var(--ink-muted); }
+  .thread :global(.fx b) { font-weight: 400; color: var(--ink); }
+  .thread :global(.fx b + span), .thread :global(.fx span + b) { margin-left: 0.45em; }
+  .thread :global(.wl) { position: absolute; left: 2.6rem; bottom: 0.55rem; line-height: 1; }
+  .thread :global(.th-end) { display: none; margin-top: 1.6rem; }
+  :global(.th-js) .thread :global(.th-end) { display: block; }
+  .thread :global(.th-end button) { min-height: 44px; padding: 0.95rem 0 0.8rem; border: 0; border-radius: 0; cursor: pointer; font: 500 0.75rem/1.2 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink);
+    background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+  .thread :global(.th-end button:hover), .thread :global(.th-end button:focus-visible) { background-image: var(--accent-h); }
+  .thread :global(.th-end button:focus-visible) { outline: 1px solid var(--ink); outline-offset: 6px; }
+
+  /* the walk: each wire is drawn, then its station appears. Opacity and a clip only: nothing slides. */
+  @media (prefers-reduced-motion: no-preference) {
+    [open] > .thread :global(.st::before), [open] > .thread :global(.st::after), [open] > .thread :global(.tick) { animation: th-draw var(--step) linear backwards; }
+    [open] > .thread :global(.tick) { animation-name: th-tick; animation-duration: calc(var(--step) * 0.5); animation-delay: calc(var(--lead, 0s) + var(--i) * var(--step) * 2); }
+    [open] > .thread :global(.st::before) { animation-delay: calc(var(--lead, 0s) + var(--i) * var(--step) * 2 - var(--step) * 0.2); animation-duration: calc(var(--step) * 0.2); }
+    [open] > .thread :global(.st::after) { animation-delay: calc(var(--lead, 0s) + var(--i) * var(--step) * 2 + var(--step) * 0.6); animation-duration: calc(var(--step) * 1.2); }
+    [open] > .thread :global(.nd), [open] > .thread :global(.bd), [open] > .thread :global(.wl), [open] > .thread :global(.th-end) { animation: th-show 0.5s ease backwards; animation-delay: calc(var(--lead, 0s) + var(--i) * var(--step) * 2); }
+    [open] > .thread :global(.wl) { animation-delay: calc(var(--lead, 0s) + var(--i) * var(--step) * 2 + var(--step) * 1.2); }
+    .call { transition: opacity 0.4s ease; }
+  }
+  @keyframes th-draw { from { clip-path: inset(0 0 100% 0); } }
+  @keyframes th-tick { from { clip-path: inset(0 100% 0 0); } }
+  @keyframes th-show { from { opacity: 0; } }
+
+  /* wide screens, with JavaScript: the thread stands in the black beside the list, joined to its row by one
+     line (drawn by the script). Everywhere else it opens under its row. */
+  @media (min-width: 1280px) {
+    :global(.th-js) .thread { --lead: 0.45s; position: fixed; z-index: 2; left: calc(var(--gutter) + 46rem); width: min(24rem, calc(100vw - var(--gutter) * 2 - 46rem)); top: 50%; transform: translateY(-50%); max-height: calc(100vh - 3rem); overflow-y: auto; scrollbar-width: none; padding: 0.5rem 0 0.5rem 0.5rem; }
+    :global(.th-on) .call:not(:has([open])) { opacity: 0.42; }
+  }
+
   @media (max-width: 860px) {
     .cap { font-size: 1.125rem; }
     .kinds { margin-top: 2.4rem; }
     .kinds li { grid-template-columns: 1fr auto; row-gap: 0.3rem; }
     .kinds p { grid-column: 1 / -1; color: var(--ink-muted); }
 
-    .call { grid-template-columns: 1fr auto; grid-template-areas: "who res" "what what" "made made"; row-gap: 0.55rem; padding: 1rem 0; }
+    .row { grid-template-columns: 1fr auto; grid-template-areas: "who res" "what what" "made made"; row-gap: 0.55rem; padding: 1rem 0; min-height: 52px; }
     .who { grid-area: who; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.8rem; row-gap: 0.2rem; }
     .what { grid-area: what; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.8rem; row-gap: 0.4rem; }
     .made { grid-area: made; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 0.8rem; }
