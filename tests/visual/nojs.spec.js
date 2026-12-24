@@ -59,6 +59,32 @@ test('receipts: every call renders without JS', async ({ page }) => {
   await expect(page.locator('.noyt')).toHaveCount(noYT);
 });
 
+// TRACE A (DESIGN.md "TRACE"): each row is a <details>, so its thread opens without JS, under the row, with
+// the same numbers. The close button needs the script, so it isn't offered.
+test('receipts: a call’s thread opens without JS', async ({ page }) => {
+  const r = read('fixtures', 'receipts.json'), git = read('fixtures', 'git-activity.json');
+  const c = r.graded[5];
+  const sameDay = [...r.graded, ...r.open].filter((x) => x.made_on === c.made_on).length;
+  await page.goto('/receipts/');
+  const li = page.locator('#graded li.call').nth(5), thread = li.locator('.thread');
+  await expect(thread).toBeHidden();
+  await li.locator('summary').click();
+  await expect(thread).toBeVisible();
+  await expect(thread).toHaveCSS('position', 'static');
+  await expect(thread).toContainText(`graded through week ${r.data_through_week}`);
+  await expect(thread).toContainText(`ledger of ${r.date}`);
+  await expect(thread).toContainText(`logged ${c.made_on}`);
+  await expect(thread).toContainText(`${sameDay} ${sameDay === 1 ? 'call' : 'calls'} that day`);
+  const commits = git.repos.pipeline.days[c.made_on];
+  if (commits) await expect(thread).toContainText(`${commits} ${commits === 1 ? 'commit' : 'commits'} that day`);
+  for (const name of ['Receipts ledger', 'Waiver Lab pipeline', 'nflverse', 'Sleeper', 'ESPN data', 'Workstation']) await expect(thread).toContainText(name);
+  await expect(thread.locator('.th-end')).toBeHidden();
+  const s = await li.locator('summary').boundingBox(), t = await thread.boundingBox();
+  expect(t.y).toBeGreaterThanOrEqual(s.y + s.height - 1);
+  await li.locator('summary').click();
+  await expect(thread).toBeHidden();
+});
+
 test('systems: every unit renders without JS', async ({ page }) => {
   await page.goto('/systems/');
   for (const u of site.units) await expect(page.locator(`#${u.id} h3`)).toHaveText(u.name);
@@ -79,6 +105,9 @@ test('telemetry: both views render stacked without JS, numbers in text', async (
   const w = await page.locator('#wiring').boundingBox(), t = await page.locator('#timeline').boundingBox();
   expect(w.y + w.height).toBeLessThanOrEqual(t.y);
   await expect(page.locator('#tl-rail')).toBeHidden();
+  // TRACE needs the script: nothing that starts one is offered without it
+  for (const t of await page.locator('[data-trace]').all()) await expect(t).toBeHidden();
+  await expect(page.locator('#tl-hint')).toBeHidden();
   await expect(page.locator('#tl-tabs a[href="#wiring"]')).toBeVisible();
   await expect(page.locator('#tl-tabs a[href="#timeline"]')).toBeVisible();
   // the wiring as text: every rack unit by name with its count, and its panel opens natively
