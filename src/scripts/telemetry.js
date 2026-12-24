@@ -1,6 +1,8 @@
 // /telemetry. The page is already drawn (src/lib/telemetry.ts); this moves three things over it and nothing
 // else: the playhead (one day, shared by both views and the rail), the selection (one unit, shared), and the
 // tab. No library. The numbers come from #tl-data, which holds counts per day only.
+import { trace as model, OUTPUTS } from '../lib/trace';
+
 const D = JSON.parse(document.getElementById('tl-data').textContent);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const N = D.n, TODAY = N - 1, T0 = Date.parse(D.t0 + 'T00:00:00Z');
@@ -48,6 +50,7 @@ function paintDay() {
   $('#tl-date').textContent = iso(day); $('#tl-dn').textContent = day + 1; $('#tl-beat').innerHTML = D.says[day];
   range.value = day; range.setAttribute('aria-valuetext', `${iso(day)}, day ${day + 1} of ${N}. ${$('#tl-beat').textContent}`);
   arcs(); wires = null;
+  if (trace) renderTrace();
   if (!raf) { clearTimeout(ut); ut = setTimeout(url, 150); }   // the day goes in the link, once the scrub settles
 }
 function setDay(i) { i = clamp(i); if (i === day) return; day = i; paintDay(); }
@@ -65,9 +68,10 @@ function toDay(i, smooth) {
 function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; paintDay(); } playBtn.textContent = PLAY; }
 const step = (dir) => { const b = dir > 0 ? D.beats.find((b) => b > day) : [...D.beats].reverse().find((b) => b < day); return b == null ? (dir > 0 ? TODAY : 0) : b; };
 range.addEventListener('input', () => { stop(); toDay(+range.value); });
-$('.prev', rail).onclick = () => { stop(); toDay(step(-1), 1); };
-$('.next', rail).onclick = () => { stop(); toDay(step(1), 1); };
+$('.prev', rail).onclick = () => { stop(); trace ? hop(-1) : toDay(step(-1), 1); };
+$('.next', rail).onclick = () => { stop(); trace ? hop(1) : toDay(step(1), 1); };
 playBtn.onclick = () => {
+  if (trace) return replay();
   if (raf) return stop();
   if (RM || onPhoneScore()) return toDay(day >= TODAY ? D.beats[0] : step(1), 1);
   const t0 = performance.now();
@@ -98,6 +102,7 @@ const liOf = (id) => id && $(`li[data-id="${id}"]`, rack);
 const into = (id) => liOf(id).scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' });
 function panelOf(id) { const li = liOf(id), p = li ? $('.body', li) : $(`[data-panel="${id}"]`, $('#tl-parts')); return p ? p.innerHTML : ALL; }
 function select(id, keep) {
+  if (trace) endTrace(1);
   sel = sel === id && !keep ? null : id;
   for (const e of $$('[data-n]')) e.classList.toggle('on', !!sel && e.dataset.n.split(' ').includes(sel));
   harness.classList.toggle('has-sel', !!sel); rack.classList.toggle('has-sel', !!sel);
@@ -118,15 +123,17 @@ $$('details', rack).forEach((d) => d.addEventListener('toggle', () => {
 function arcs() {
   if (!phoneMQ.matches || view !== 'wiring') return;
   const y = {};
-  $$('li[data-id]', rack).forEach((li) => (y[li.dataset.id] = li.offsetTop + 27));
+  $$('li[data-id]', rack).forEach((li) => li.offsetParent && (y[li.dataset.id] = li.offsetTop + 27));   // a trace folds rows away
   $('.arcs svg', rack).innerHTML = D.arcs.map(([f, t, s, b]) => {
     const a = y[f], z = y[t], bl = Math.min(36, 8 + 0.3 * Math.abs(z - a) ** 0.82) * 1.33;
-    return `<path class="w ${s}${sel && (f === sel || t === sel) ? ' on' : ''}${b > day ? ' unborn' : ''}" d="M46,${a}C${46 - bl},${a} ${46 - bl},${z} 46,${z}"/>`;
+    if (a == null || z == null) return '';
+    return `<path class="w ${s}${sel && (f === sel || t === sel) ? ' on' : ''}${b > day ? ' unborn' : ''}${litAttr(f + '>' + t)} d="M46,${a}C${46 - bl},${a} ${46 - bl},${z} 46,${z}"/>`;
   }).join('');
 }
 document.addEventListener('click', (e) => {
-  const h = e.target.closest('[data-hop]'), n = e.target.closest('.nd');
-  if (h) {
+  const h = e.target.closest('[data-hop]'), n = e.target.closest('.nd'), tb = e.target.closest('[data-trace]');
+  if (tb) startTrace(tb.dataset.trace);
+  else if (h) {
     const id = h.dataset.hop;
     if (phoneMQ.matches && !liOf(id)) return;   // a part, on a phone: the link goes to the parts table
     e.preventDefault(); select(id, view === 'wiring' && h.tagName === 'A');
@@ -137,23 +144,135 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   const t = e.target, n = t.closest('.nd');
   if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(n.dataset.id); }
-  if (e.key === 'Escape' && sel) select(null);
+  if (e.key === 'Escape') { if (trace) endTrace(); else if (sel) select(null); }
   if (t.closest('button,summary,a,input')) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { stop(); toDay(day + (e.key === 'ArrowLeft' ? -1 : 1)); }
 });
 $('#tl-mxd').addEventListener('mouseover', (e) => { const c = e.target.closest('[data-p]'); hc(c && c.dataset.p); });
 $('#tl-mxd').addEventListener('mouseleave', () => hc(sel));
 
+/* ---------- TRACE (DESIGN.md "TRACE"): an output and a day; the path that made it lights backwards with that
+   day's real counts, everything else fades. The path comes from the same model /receipts builds its threads
+   with (src/lib/trace.ts), read here over the numbers already on the page. A mode of the rail and the
+   selection: the playhead is the traced day, Back and Next go between days the output came out, and ending
+   the trace puts the selection back. ---------- */
+const SRC = {
+  num: (k, i) => { const v = (D.S[k] || [])[i]; return v == null ? null : v; },
+  jobs: (i) => D.J.filter((j) => j[1][i] !== 'n').map((j) => [j[0], j[1][i] === 'o']),
+  node: D.G.node, wire: D.G.wire,
+};
+let trace = null, back = null, tLit = {}, tT = 0, walk = 0, cur = -1, last = 0;
+const stripSvg = $('.strip svg', rail), strip0 = stripSvg.innerHTML, ends = $('.ends span + span', rail), ends0 = ends.textContent;
+const endBtn = $('.end', rail), hint = $('#tl-hint'), hint0 = hint.textContent, lit = $('#tl-lit');
+const fx = (f) => `<p class="fx${f[2] ? ' fail' : ''}">${f[0] ? `<b>${f[0]}</b> ` : ''}<span>${f[1]}</span></p>`;
+// a lit wire is drawn from its far end back toward the output; only solid lines can be drawn that way
+// (closes the class attribute it is written into)
+const litAttr = (k) => (trace && tLit[k] != null ? ` lit${SRC.num(k, day) === 0 ? ' dim' : ''}"${/auto|host/.test(D.G.wire[k][0]) ? ' pathLength="1"' : ''} style="--i:${tLit[k] - 1}"` : '"');
+const xy = (id) => $(`.nd[data-id="${id}"]`, harness).getAttribute('transform').match(/[\d.]+/g);
+function renderTrace() {
+  const o = OUTPUTS[trace], tr = model(SRC, trace, day), on = {}, at = {};
+  // each step's turn in the walk: the output is 0, the sources arrive together, timers come last
+  let i = 0, leaf = 0;
+  tLit = {};
+  // a unit that hadn't arrived by that day isn't on the path (the page can't say what stood in for it)
+  tr.steps = tr.steps.filter((s) => +liOf(s.id).dataset.b <= day);
+  tr.steps.forEach((s, k) => { at[s.id] = on[s.id] = !k ? 0 : s.leaf ? (leaf ||= ++i) : ++i; if (s.wire) tLit[s.wire] = on[s.id]; });
+  tr.timers.forEach((t) => { at[t.id] = on[t.id] = ++i; tLit[t.key] = i; });
+  for (const k in D.inl) if (tLit[k] != null) at[D.inl[k]] = tLit[k];   // a tool drawn on a lit wire lights with it
+  last = i; cur = -1;
+  root.classList.add('tl-now');
+  const mark = (e, s, fail) => { e.classList.toggle('tr', s != null); e.classList.toggle('tf', !!fail); e.classList.remove('cur'); e.style.setProperty('--i', s || 0); e.dataset.s = s; };
+  const failed = (id) => tr.steps.some((s) => s.fail && s.id === id);
+  // desktop: the harness
+  $$('.nd', harness).forEach((e) => mark(e, at[e.dataset.id], failed(e.dataset.id)));
+  lit.innerHTML = $$('.w[data-k]', harness).map((p) => { const k = p.dataset.k; const st = D.G.wire[k][0]; return tLit[k] == null ? '' : `<path class="${st}${litAttr(k)} d="${p.getAttribute('d')}${st === 'host' ? 'L' + xy(k.split('>')[1]) : ''}"/>`; }).join('');   // a host wire runs on along its rail to the host
+  $$('.wl', harness).forEach((e) => {
+    const t = $('[data-tot]', e), k = t && t.dataset.tot, n = k && tLit[k] != null ? SRC.num(k, day) : null;
+    mark(e, n ? tLit[k] : null); e.classList.toggle('off', !n && !!k && tLit[k] != null);
+    if (n) t.textContent = n;
+  });
+  const rows = [];
+  tr.steps.forEach((s) => { if (!s.leaf) rows.push([s.id, s.name, s.style === 'host' ? 'runs on' : s.kind, s.facts, s.fail]); else if (rows.leaf) rows.leaf[1] += ', ' + s.name; else rows.push((rows.leaf = [s.id, s.name, 'sources', []])); });
+  tr.timers.forEach((t) => rows.push([t.id, D.G.node[t.id][0], 'on a timer', [[t.n, t.unit]]]));
+  inspBody.innerHTML = `<p class="handle kind">Trace · ${o.label} · day ${day + 1} of ${N}</p><h3>${tr.head}</h3><p class="when">${iso(day)}${tr.failed ? ' · a job FAILED that day' : ''}</p><ol class="steps">` +
+    rows.map((r) => `<li data-s="${on[r[0]]}" style="--i:${on[r[0]]}"><p class="nm">${r[1]} <span>${r[2]}</span></p>${r[3].map(fx).join('')}</li>`).join('') + '</ol>';
+  $('#tl-insp-leg').hidden = true;
+  // phone: the rack folds down to the path's rows, each with its facts
+  $$('li[data-id]', rack).forEach((li) => {
+    const id = li.dataset.id, s = on[id], st = tr.steps.find((x) => x.id === id), tm = tr.timers.find((x) => x.id === id);
+    let f = $('.tfx', li);
+    mark(li, s, st && st.fail);
+    if (s == null) return f && f.remove();
+    if (!f) li.append((f = Object.assign(document.createElement('div'), { className: 'tfx' })));
+    f.innerHTML = tm ? fx([tm.n, tm.unit + ' on a timer']) : st.facts.map(fx).join('') || (st.style === 'host' ? fx(['', 'runs on']) : '');
+  });
+  $$('li.g', rack).forEach((g) => { let n = g.nextElementSibling, any = 0; for (; n && n.dataset.id; n = n.nextElementSibling) any ||= n.classList.contains('tr'); g.classList.toggle('tr', !!any); });
+  hint.textContent = `Trace · ${o.label} · read up = back`;
+  $('#tl-beat').innerHTML = `<i>Trace · ${o.label}.</i> ${tr.head}${tr.failed ? ' · a job FAILED that day' : ''}`;
+  arcs(); wires = null; tT = 0;
+  if (walk && !RM) { void root.offsetWidth; root.classList.remove('tl-now'); tT = performance.now(); }
+  walk = 0;
+}
+function startTrace(type, keepDay) {
+  const o = OUTPUTS[type], s = o && D.S[o.key];
+  if (!s) return;
+  stop();
+  const from = trace ? back : phoneMQ.matches ? o.node : sel;
+  if (sel) select(null); else if (trace) endTrace(1);
+  trace = root.dataset.tlTrace = type; back = from;
+  // the nearest day it came out: this one, else the last before it, else the first after
+  let d = day;
+  if (!keepDay && !s[d]) { while (d >= 0 && !s[d]) d--; if (d < 0) d = s.findIndex((v) => v); }
+  if (d >= 0) day = d;
+  const m = Math.max(1, ...s.map((v) => v || 0));
+  stripSvg.innerHTML = '<line class="base" x1="0" x2="100%" y1="30.5" y2="30.5"/>' + s.map((v, i) => { const h = v ? Math.max(2, (v / m) * 28) : 0; return h ? `<rect class="b" data-i="${i}" x="${X(i)}" y="${30 - h}" width="2" height="${h}" transform="translate(-1 0)"/>` : ''; }).join('') + '<line class="ph" y1="0" y2="40"/>';
+  ends.textContent = `${o.unit} a day`;
+  endBtn.hidden = false; playBtn.textContent = RM ? 'Step through' : 'Replay';
+  walk = 1; paintDay(); url();
+  const top = phoneMQ.matches ? hint : $('#tl-tabs');
+  scrollTo(0, top.getBoundingClientRect().top + scrollY - 20);
+}
+function endTrace(quiet) {
+  if (!trace) return;
+  trace = null; delete root.dataset.tlTrace; root.classList.remove('tl-now');
+  $$('[data-s]', wiring).forEach((e) => { e.classList.remove('tr', 'tf', 'cur', 'off'); delete e.dataset.s; });
+  $$('.tfx', rack).forEach((e) => e.remove());
+  lit.innerHTML = ''; stripSvg.innerHTML = strip0; ends.textContent = ends0; hint.textContent = hint0;
+  endBtn.hidden = true; playBtn.textContent = PLAY; inspBody.classList.remove('stepping');
+  if (!quiet) select(back, 1);
+  paintDay();
+}
+const hop = (dir) => { const s = D.S[OUTPUTS[trace].key]; let d = day + dir; while (d >= 0 && d < N && !s[d]) d += dir; if (d >= 0 && d < N) { walk = 1; day = d; paintDay(); } };
+// Replay walks the path again. Reduced motion: the whole path is already there, so "Step through" points at
+// one station at a time instead, output first.
+function replay() {
+  if (!RM) { walk = 1; return renderTrace(); }
+  cur = cur >= last ? 0 : cur + 1;
+  inspBody.classList.add('stepping');
+  $$('[data-s]', wiring).forEach((e) => e.classList.toggle('cur', +e.dataset.s === cur));
+}
+endBtn.onclick = () => endTrace();
+// phone: tapping an output's row traces it; while a trace is on, its own row ends it and the others stay put
+rack.addEventListener('click', (e) => {
+  const s = e.target.closest('summary');
+  if (!s || !phoneMQ.matches) return;
+  const id = s.closest('li').dataset.id, t = Object.keys(OUTPUTS).find((k) => OUTPUTS[k].node === id);
+  if (trace) { e.preventDefault(); if (OUTPUTS[trace].node === id) { back = null; endTrace(); } }
+  else if (t && sel !== id && D.S[OUTPUTS[t].key]) { e.preventDefault(); startTrace(t); }
+});
+
 /* ---------- the tabs ---------- */
 const tabs = $$('#tl-tabs a');
 function url() {
   const q = new URLSearchParams();
   if (view === 'timeline') q.set('view', view);
-  if (sel) q.set('sel', sel);
+  if (sel || (trace && back)) q.set('sel', sel || back);
   if (day < TODAY) q.set('day', iso(day));
+  if (trace) q.set('trace', trace);
   history.replaceState(null, '', location.pathname + (q + '' ? '?' + q : ''));
 }
 function setView(v) {
+  if (trace && v !== 'wiring') endTrace();
   view = root.dataset.tlView = v;
   tabs.forEach((a) => { const on = a.dataset.view === v; a.setAttribute('aria-selected', on); a.tabIndex = on ? 0 : -1; });
   url(); arcs(); wires = null;
@@ -202,15 +321,16 @@ function frame(t) {
   if (view === 'wiring' && !phoneMQ.matches && !root.classList.contains('feed-stale')) {
     wires ||= $$('.w[data-k]', harness).map((p) => {
       const k = p.dataset.k, n = Math.min(6, (D.S[k] || [])[day] || 0);
-      return n && !p.classList.contains('unborn') && { p, L: p.getTotalLength(), w: p.classList.contains('watch'), ph: Array.from({ length: n }, (_, j) => ((j + ((k.length * 7) % 10) / 10) / n) % 1) };
+      return n && !(trace && tLit[k] == null) && !p.classList.contains('unborn') && { p, L: p.getTotalLength(), w: p.classList.contains('watch'), ph: Array.from({ length: n }, (_, j) => ((j + ((k.length * 7) % 10) / 10) / n) % 1) };
     }).filter(Boolean);
     for (const { p, L, w, ph } of wires) {
       const dur = (w ? 5.5 : 3.2) / LOOP;
+      if (trace && t < tT + tLit[p.dataset.k] * 700) continue;   // a traced wire pulses once the walk has lit it
       for (const f of ph) {
         const u = (((t / 1000 / LOOP - f) % 1) + 1) % 1;
         if (u > dur) continue;
         const q = p.getPointAtLength((w ? 1 - u / dur : u / dur) * L);
-        s += `<circle class="pu${p.classList.contains('on') ? ' on' : ''}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="1.8"/>`;
+        s += `<circle class="pu${trace ? ' tr' : p.classList.contains('on') ? ' on' : ''}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="1.8"/>`;
       }
     }
   }
@@ -220,12 +340,13 @@ function frame(t) {
 const live = D.live && !RM;
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (live) requestAnimationFrame(frame); });
 let lw = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; arcs(); } });
+addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; trace ? renderTrace() : arcs(); } });
 
 for (let i = 0; i < N; i++) if (iso(i) === params.get('day')) day = i;   // anything else: quietly today
 setView(view);
 const p0 = params.get('sel');
 if (p0 && (liOf(p0) || $(`[data-panel="${p0}"]`, $('#tl-parts')))) select(p0, 1);
 paintDay();
+if (view === 'wiring') startTrace(params.get('trace'), 1);
 if (live) requestAnimationFrame(frame);
 document.fonts && document.fonts.ready.then(() => { arcs(); if (phoneMQ.matches && view === 'wiring' && liOf(sel)) into(sel); });
