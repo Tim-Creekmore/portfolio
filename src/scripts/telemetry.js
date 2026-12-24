@@ -14,7 +14,7 @@ const X = (i) => ((i + 0.5) / N) * 100 + '%';
 const tot = (k, to) => (D.S[k] || []).reduce((s, v, i) => s + (i <= to && v ? v : 0), 0);
 const clamp = (i) => Math.max(0, Math.min(TODAY, Math.round(i)));
 const params = new URLSearchParams(location.search);
-let day = TODAY, sel = null, raf = 0, view = root.dataset.tlView, lock = 0;
+let day = TODAY, sel = null, raf = 0, view = root.dataset.tlView, lock = 0, ut = 0;
 
 /* ---------- the day ---------- */
 // Everything that depends on the day carries it in the markup: data-b = the day it was born, data-i = its
@@ -48,6 +48,7 @@ function paintDay() {
   $('#tl-date').textContent = iso(day); $('#tl-dn').textContent = day + 1; $('#tl-beat').innerHTML = D.says[day];
   range.value = day; range.setAttribute('aria-valuetext', `${iso(day)}, day ${day + 1} of ${N}. ${$('#tl-beat').textContent}`);
   arcs(); wires = null;
+  if (!raf) { clearTimeout(ut); ut = setTimeout(url, 150); }   // the day goes in the link, once the scrub settles
 }
 function setDay(i) { i = clamp(i); if (i === day) return; day = i; paintDay(); }
 const scoreP = $('#tl-score-p');
@@ -94,6 +95,7 @@ addEventListener('scroll', function scrub() {
 
 /* ---------- the selection ---------- */
 const liOf = (id) => id && $(`li[data-id="${id}"]`, rack);
+const into = (id) => liOf(id).scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' });
 function panelOf(id) { const li = liOf(id), p = li ? $('.body', li) : $(`[data-panel="${id}"]`, $('#tl-parts')); return p ? p.innerHTML : ALL; }
 function select(id, keep) {
   sel = sel === id && !keep ? null : id;
@@ -128,7 +130,7 @@ document.addEventListener('click', (e) => {
     const id = h.dataset.hop;
     if (phoneMQ.matches && !liOf(id)) return;   // a part, on a phone: the link goes to the parts table
     e.preventDefault(); select(id, view === 'wiring' && h.tagName === 'A');
-    if (phoneMQ.matches && view === 'wiring') setTimeout(() => liOf(id).scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' }), 60);
+    if (phoneMQ.matches && view === 'wiring') setTimeout(into, 60, id);
   } else if (n) select(n.dataset.id);
   else if (sel && e.target.closest('#tl-harness')) select(null);
 });
@@ -148,6 +150,7 @@ function url() {
   const q = new URLSearchParams();
   if (view === 'timeline') q.set('view', view);
   if (sel) q.set('sel', sel);
+  if (day < TODAY) q.set('day', iso(day));
   history.replaceState(null, '', location.pathname + (q + '' ? '?' + q : ''));
 }
 function setView(v) {
@@ -219,8 +222,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stop(
 let lw = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; arcs(); } });
 
+for (let i = 0; i < N; i++) if (iso(i) === params.get('day')) day = i;   // anything else: quietly today
 setView(view);
-if (params.get('sel') && (liOf(params.get('sel')) || $(`[data-panel="${params.get('sel')}"]`, $('#tl-parts')))) select(params.get('sel'), 1);
+const p0 = params.get('sel');
+if (p0 && (liOf(p0) || $(`[data-panel="${p0}"]`, $('#tl-parts')))) select(p0, 1);
 paintDay();
 if (live) requestAnimationFrame(frame);
-document.fonts && document.fonts.ready.then(arcs);
+document.fonts && document.fonts.ready.then(() => { arcs(); if (phoneMQ.matches && view === 'wiring' && liOf(sel)) into(sel); });

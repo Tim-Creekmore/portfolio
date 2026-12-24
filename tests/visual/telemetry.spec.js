@@ -147,3 +147,55 @@ test('a stale live feed reads No signal here too', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass(/feed-stale/);
   await expect(page.locator('#tl-insp-body [data-feed-word]')).toHaveText('No signal');
 });
+
+test('phone: a shared ?sel= link opens that row and scrolls it into view; desktop stays put', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/telemetry/?sel=homelab');
+  const row = page.locator('#u-homelab');
+  await expect(row.locator('.body')).toBeVisible();
+  // reduced motion: a jump, so the row's top sits at the top of the screen right away
+  await expect.poll(() => row.evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBeLessThan(4);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/telemetry/?sel=homelab');
+  await expect(page.locator('#tl-insp-body h3')).toHaveText('Homelab');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('the day is in the link: it survives a scrub, a tab switch and a reload; a bad day is ignored', async ({ page }) => {
+  const wire = page.locator('#tl-harness [data-tot="twitch>clipper"]');
+  const d = 20;
+  await page.goto(`/telemetry/?day=${iso(d)}`);
+  await expect(page.locator('#tl-date')).toHaveText(iso(d));
+  await expect(page.locator('#tl-rail input[type=range]')).toHaveValue(String(d));
+  await expect(wire).toHaveText(String(upTo('twitch>clipper', d)));
+  // scrub: the link follows without piling up history
+  const len = await page.evaluate(() => history.length);
+  await page.locator('#tl-rail input[type=range]').focus();
+  for (let k = 0; k < 3; k++) await page.keyboard.press('ArrowLeft');
+  await expect(page).toHaveURL(new RegExp(`\\?day=${iso(d - 3)}$`));
+  expect(await page.evaluate(() => history.length)).toBe(len);
+  // across a tab switch, with a selection
+  await page.locator('#tl-harness .nd[data-id="clipper"] .hit').click();
+  await tab(page, 'timeline').click();
+  await expect(page).toHaveURL(new RegExp(`\\?view=timeline&sel=clipper&day=${iso(d - 3)}$`));
+  await expect(page.locator('#tl-date')).toHaveText(iso(d - 3));
+  await page.reload();
+  await expect(tab(page, 'timeline')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#tl-date')).toHaveText(iso(d - 3));
+  await expect(page.locator('#timeline .gn[data-hop="clipper"]')).toHaveAttribute('aria-pressed', 'true');
+  await tab(page, 'wiring').click();
+  await expect(page).toHaveURL(new RegExp(`\\?sel=clipper&day=${iso(d - 3)}$`));
+  await expect(wire).toHaveText(String(upTo('twitch>clipper', d - 3)));
+  // back to the newest day: the link drops the day again
+  await page.locator('#tl-rail input[type=range]').focus();
+  await page.keyboard.press('End');
+  await expect(page).toHaveURL(/\?sel=clipper$/);
+  // invalid or out of range: today, and the link loses the bad day
+  for (const bad of ['nope', '2026-02-31', iso(-1), '2099-01-01']) {
+    await page.goto(`/telemetry/?view=timeline&day=${bad}`);
+    await expect(page.locator('#tl-date')).toHaveText(end);
+    await expect(page).toHaveURL(/\?view=timeline$/);
+  }
+});
