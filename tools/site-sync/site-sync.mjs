@@ -91,7 +91,7 @@ function run(cmd, args, { env = {}, allowFail = false, cwd = CHECKOUT, show = fa
     console.error(out.split('\n').slice(-25).join('\n'));
     fail(`${cmd} ${args.join(' ')} exited ${r.status}`);
   }
-  return { code: r.status, out: (r.stdout || '').trim() };
+  return { code: r.status, out: (r.stdout || '').trim(), raw: r.stdout || '' };
 }
 const git = (...args) => run('git', args).out;
 
@@ -149,8 +149,8 @@ function installIfNeeded() {
 }
 
 function changedFiles() {
-  // -z: exact paths; untracked files count too
-  const raw = run('git', ['status', '--porcelain', '-z', '--untracked-files=all']).out;
+  // -z: exact paths; untracked files count too. Raw output: each entry starts "XY " and X may be a space.
+  const raw = run('git', ['status', '--porcelain', '-z', '--untracked-files=all']).raw;
   return raw.split('\0').filter(Boolean).map((e) => e.slice(3).replace(/\\/g, '/'));
 }
 
