@@ -245,6 +245,7 @@ export function getTelemetrySources() {
     },
     says: Object.fromEntries([...site.units.map((u) => [u.id, u.say]), ...site.channels.map((c) => [c.id, c.say])]) as Record<string, string>,
     clipperTests: site.snapshot.clipperTests,
+    clipperTestsDate: site.snapshot.clipperTestsDate,
     snapshotDate: site.snapshot.date,
   };
 }

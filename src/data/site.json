@@ -1,10 +1,11 @@
 {
-  "$comment": "Hand-edited. To update the numbers, edit snapshot (date, clipperTests, calls) together. Flip season to \"off\" by hand when the fantasy season ends. See README.md.",
+  "$comment": "Hand-edited. To update the numbers, snapshot.date and calls are kept current by the nightly site-sync job; clipperTests and clipperTestsDate (the day that count was checked) are edited by hand, together. Flip season to \"off\" by hand when the fantasy season ends. See README.md.",
   "season": "in",
   "snapshot": {
     "$comment": "Every number on the site that changes. date = the day these were true. calls = The Waiver Lab's graded calls in the order they were made, 1 = right, 0 = missed. No names here: NFL players are named only in receipts.json, for /receipts, and never a private person (DESIGN.md). Must match receipts.json's graded calls or the build fails.",
     "date": "2026-12-16",
     "clipperTests": 246,
+    "clipperTestsDate": "2026-12-16",
     "calls": [0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1]
   },
   "person": {

@@ -229,7 +229,7 @@ export function getTelemetry() {
     add('Checks on', pick((e) => e.from === id && e.style === 'watch'), 'to'); add('Checked by', pick((e) => e.to === id && e.style === 'watch'), 'from');
     add('Built with', pick((e) => e.from === id && e.style === 'uses'), 'to'); add('Used by', pick((e) => e.to === id && e.style === 'uses'), 'from');
     if (id === 'clipper') {
-      rows.push(`<dt>Tests</dt><dd>${src.clipperTests} <span class="hop plain">snapshot ${src.snapshotDate}</span></dd>`);
+      rows.push(`<dt>Tests</dt><dd>${src.clipperTests} <span class="hop plain">snapshot ${src.clipperTestsDate}</span></dd>`);
       if (JOBS.length) rows.push(`<dt>Failed</dt><dd><span data-tot="jobs:fail">${tot(S['jobs:fail'])}</span> job runs${lastFail ? ` <span class="hop plain">last FAILED ${lastFail}</span>` : ''}</dd>`);
     }
     if (WHY[id]) rows.push(`<dt>${WHY[id][0]}</dt><dd>${WHY[id][1]}</dd>`);
