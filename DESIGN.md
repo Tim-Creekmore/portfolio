@@ -246,3 +246,41 @@ These rules add to "Signature element", "Colour" (status) and "Motion"; nothing 
 - **Status words in the page** (homepage units, /systems): dated, so they stay true on a snapshot: "Last ok
   2026-12-23", "Up 5 days · 2026-12-23", "Failed 2026-12-22", "Idle · last ok 2026-12-20".
 - Reduced motion: no pulses (as before); rings and words follow the same states, drawn still.
+
+## TRACE (decided 2026-12-23)
+
+Tap something the system produced and the path that made it lights up **backwards**: what made it, what that
+ran on, on which real day, with that day's real counts. These rules add to "/receipts", "/telemetry", "Motion"
+and "Live feed"; nothing above changes. One model serves both places (`src/lib/trace.ts`).
+
+- **Two places, no third.** The Thread on /receipts and Backtrace on /telemetry (Wiring). The homepage sky
+  does not show past days.
+- **The path lights backward, pulses travel forward.** The light walks from the output toward its sources,
+  one wire at a time (solid wires are drawn from the output's end; dashed and dotted wires fade in, so the
+  line code stays readable). Pulses never run backward: a pulse is a real event that flowed, so on a lit wire
+  it still travels in the direction of flow (timer wires back toward the homelab, as everywhere), one per
+  real event of the traced day, at most 6 a wire, and only from a live feed that isn't stale.
+- **Champagne is the path, as 1px lines and rings only.** Everything off the path fades to about 15%. A
+  wire on the path that nothing went down that day is lit faint (about 40%) and has no pulse.
+- **Only what is known.** Counts and UTC dates the site already publishes. A fact with no data for that day
+  is left out, never shown as zero. A unit that hadn't arrived by that day is not on the path. Nothing says
+  which video carried a call or the day a call was graded (the data has neither): the words are "Graded
+  through week N", "Ledger of <date>", "Went out on YouTube" / "Not on YouTube". The workstation's steps say
+  "Not on the live feed".
+- **Failures stay.** A traced day on which a job failed shows the broken ring (champagne, standing still) on
+  that machine and the word FAILED beside the job's name and in the rail's sentence. No red.
+- **Backtrace (/telemetry, Wiring).** A mode of the one rail and the one selection, not a third view. Three
+  things can be traced: Shorts, a Waiver Lab video, a day's calls (counts only; no player names here). The
+  playhead is the traced day; Back / Next go between days the output came out; the rail's strip shows that
+  output's days; the inspector lists the path as numbered steps. "End trace" or Esc puts the selection and
+  the rail back as they were; the playhead stays on the day. The link carries it: `&trace=shorts` beside
+  `view`, `sel` and `day`.
+- **Backtrace on a phone.** Tapping an output's row folds the rack down to the path's rows, each with its
+  facts; the arcs in the gutter light; read up = back. The rail is Back / Next / End trace, 44px each.
+- **The Thread (/receipts).** Every call row opens its own thread: the ledger, the pipeline with that day's
+  calls and commits, its sources, the workstation. Read down = back. It is a `<details>` in the HTML, so it
+  opens with JavaScript off. On wide screens (1280px and up, with JavaScript) the thread stands in the black
+  to the right of the list, joined to the row's result mark by one champagne line, and the other rows fade;
+  everywhere else it opens under its row. One thread at a time; the row, Esc or "Close the trace" closes it.
+- **Reduced motion.** The whole path is simply there: no walk, no pulses. On /telemetry "Replay" becomes
+  "Step through", which points at one station at a time, output first.
