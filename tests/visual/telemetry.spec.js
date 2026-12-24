@@ -123,7 +123,8 @@ test('phone: the rack is the wiring, and scrolling the timeline is the scrubber'
   await expect(page.locator('#tl-harness')).toBeHidden();
   await page.locator('#u-clipper summary').click();
   await expect(page.locator('#u-clipper .body')).toBeVisible();
-  expect(await page.locator('#tl-rack .arcs path.on').count()).toBeGreaterThan(0);
+  // the details' toggle event arrives a task after the click, so wait for it rather than count once
+  await expect(page.locator('#tl-rack .arcs path.on').first()).toBeAttached();
   await tab(page, 'timeline').click();
   await expect(page.locator('#tl-plot-p')).toBeVisible();
   await expect(page.locator('#tl-date')).toHaveText(end);
