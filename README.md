@@ -118,6 +118,15 @@ the generated file. Baselines don't move ("Tests").
 A new unit on the wiring diagram needs a place: `P` (nodes), `WP` (wire paths) and `WL` (labels) at the top of
 `src/lib/telemetry.ts` are hand-placed, like `pos` in `graph.json`.
 
+## TRACE
+
+Both traces come from one model, `src/lib/trace.ts` (DESIGN.md "TRACE"): given an output and a day it returns
+the path that made it, walked backwards, from data the site already publishes. /receipts runs it at build time
+(each call row is a `<details>` holding its thread, so it opens without JavaScript); /telemetry's script runs
+the same functions in the browser over the counts already on the page (`?trace=shorts|video|calls`, beside
+`view`, `sel` and `day`). A new traceable output is one entry in `OUTPUTS` and one function there. Tests:
+`tests/visual/trace.spec.js`, on the frozen fixtures like the rest.
+
 ## Flipping the season
 
 `"season": "in" | "off"` at the top of `site.json`. Switched by hand, never by date (DESIGN.md).

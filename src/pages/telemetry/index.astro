@@ -42,6 +42,7 @@ const json = JSON.stringify(t.data).replace(/</g, '\\u003c');
       <div class="stage">
         <div class="col">
           <div id="tl-harness" class="harness" set:html={t.harness} />
+          <p class="micro tl-hint" id="tl-hint">Tap an output to trace it back</p>
           <ol id="tl-rack" class="rack" aria-label="Every unit, in flow order">
             <li class="arcs" aria-hidden="true"><svg></svg></li>
             {t.rack.map((g) => (
@@ -103,7 +104,7 @@ const json = JSON.stringify(t.data).replace(/</g, '\\u003c');
 
   <div class="tl-rail" id="tl-rail" role="group" aria-label="Time rail">
     <div class="read"><span class="date"><span id="tl-date">{t.end}</span> <span class="micro">· day <span id="tl-dn">{t.days}</span> of {t.days}</span></span><span class="beat" id="tl-beat" set:html={t.rail.say} /></div>
-    <div class="ctl"><button class="play" type="button">Replay build</button><button class="prev" type="button">Back</button><button class="next" type="button">Next</button></div>
+    <div class="ctl"><button class="play" type="button">Replay build</button><button class="prev" type="button">Back</button><button class="next" type="button">Next</button><button class="end" type="button" hidden>End trace</button></div>
     <div class="strip"><svg aria-hidden="true" set:html={t.rail.strip} /><input type="range" min="0" max={t.days - 1} value={t.days - 1} step="1" aria-label="Day on the time rail" /><span class="fx"></span></div>
     <div class="ends"><span>{t.start}</span><span>Commits a day · 3 repos · rings mark the steps</span><span>{t.end}</span></div>
   </div>
@@ -305,6 +306,56 @@ const json = JSON.stringify(t.data).replace(/</g, '\\u003c');
   .tl-rail input[type=range]:focus-visible + .fx { outline: 1px solid var(--ink); outline-offset: 4px; }
   .tl-rail .fx { position: absolute; inset: 0; pointer-events: none; }
   .tl-rail .ends { grid-column: 2; display: flex; justify-content: space-between; margin-top: .3rem; font: 400 .6875rem/1 var(--fd); letter-spacing: .1em; color: var(--ink-faint); }
+
+  /* ---- TRACE: an output followed back along the wires that made it (DESIGN.md "TRACE"). The script sets
+     data-tl-trace on <html>; .tr = on the path, .tf = a job failed there that day, --i = its turn in the walk. ---- */
+  html:not(.tl-js) .tl .trc, .tl .tl-hint { display: none; }
+  .tl button.hop:hover, .tl button.hop:focus-visible { background-image: var(--accent-h); }
+  .tl .lit { fill: none; stroke: var(--accent); stroke-width: 1; }
+  .tl .lit.hand { stroke-dasharray: 6 5; } .tl .lit.watch { stroke-dasharray: .1 5; stroke-linecap: round; stroke-width: 1.4; }
+  .tl .lit.auto, .tl .lit.host { stroke-dasharray: 1; }
+  .tl .lit.dim { opacity: .38; }
+  [data-tl-trace] .tl .harness .nd:not(.tr), [data-tl-trace] .tl .harness .w, [data-tl-trace] .tl .harness .wl:not(.tr) { opacity: .15; }
+  [data-tl-trace] .tl .harness .wl.off { opacity: 0; }
+  .tl .nd.tr .rg { stroke: var(--accent); stroke-opacity: 1; }
+  .tl .nd.tr.tf .rg { stroke-dasharray: 43.87 6.4; stroke-dashoffset: 9.37; } .tl .nd.tr.tf .pg { display: none; }
+  .tl .nd.cur .rg { stroke-width: 1.8; }
+  .tl .pu.tr { fill: var(--accent-hi); }
+  .tl .insp .when { margin-top: .5rem; font: 400 1rem/1.5rem var(--fd); letter-spacing: .02em; color: var(--ink-muted); }
+  .tl .steps { list-style: none; margin-top: 1.8rem; counter-reset: s; }
+  .tl .steps li { position: relative; padding: .8rem 0 .85rem 2.2rem; border-top: 1px solid var(--line); }
+  .tl .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: .8rem; font: 400 1rem/1.5rem var(--fd); color: var(--ink-faint); }
+  .tl .steps .nm, .tl .fx { font: 400 1rem/1.5rem var(--fd); letter-spacing: .02em; color: var(--ink); }
+  .tl .steps .nm span, .tl .fx span { font: 500 .6875rem/1.5rem var(--fd); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-faint); }
+  .tl .steps .nm span { margin-left: .45em; }
+  .tl .fx b { font-weight: 400; margin-right: .2em; } .tl .fx.fail span { color: var(--ink); }
+  .tl .stepping li:not(.cur) { opacity: .4; }
+  /* the walk: the path lights backwards, output first. Pulses (the script) still travel with the flow. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-tl-trace]:not(.tl-now) .tl .lit { animation: tl-fade .7s ease backwards; animation-delay: calc(var(--i) * .7s); }
+    [data-tl-trace]:not(.tl-now) .tl .lit.auto { animation-name: tl-back; animation-timing-function: linear; }
+    [data-tl-trace]:not(.tl-now) .tl .lit.host { animation-name: tl-fwd; animation-timing-function: linear; }
+    [data-tl-trace]:not(.tl-now) .tl .harness .tr, [data-tl-trace]:not(.tl-now) .tl .steps li { animation: tl-arrive .5s ease backwards; animation-delay: calc(var(--i) * .7s); }
+  }
+  @keyframes tl-back { from { stroke-dashoffset: -1; } }
+  @keyframes tl-fwd { from { stroke-dashoffset: 1; } }
+  @keyframes tl-fade { from { opacity: 0; } }
+  @keyframes tl-arrive { from { opacity: .15; } }
+
+  @media (max-width: 860px) {
+    .tl-js .tl .tl-hint { display: block; margin-bottom: 1rem; }
+    /* the rack folds down to the path; each row carries that day's facts */
+    [data-tl-trace] .tl .rack li:not(.tr):not(.arcs), [data-tl-trace] .tl .rack .body, [data-tl-trace] .tl .rack summary .k { display: none; }
+    [data-tl-trace] .tl .rack li.g.tr:first-of-type, [data-tl-trace] .tl .rack li.g { padding-top: 1.3rem; }
+    [data-tl-trace] .tl .rack summary i::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0; border: 0; border-radius: 50%; background: var(--ink); -webkit-mask: none; mask: none; transform: none; vertical-align: .15em; outline: 1px solid var(--accent); outline-offset: 4px; }
+    [data-tl-trace] .tl .rack li.tf summary i::before { width: 15px; height: 15px; margin: -5px; outline: 0;
+      background: radial-gradient(circle, var(--ink) 0 2.5px, transparent 3px), conic-gradient(transparent 0 23deg, var(--accent) 23deg 337deg, transparent 337deg);
+      -webkit-mask: radial-gradient(closest-side, #000 0 3px, transparent 3px calc(100% - 1px), #000 calc(100% - 1px)); mask: radial-gradient(closest-side, #000 0 3px, transparent 3px calc(100% - 1px), #000 calc(100% - 1px)); }
+    .tl .rack .tfx { margin-top: -.75rem; padding-bottom: .7rem; }
+    .tl .rack .w.lit { stroke: var(--accent); stroke-opacity: 1; }
+    [data-tl-trace] .tl .rack .w:not(.lit) { opacity: .2; }
+    [data-tl-trace] .tl-rail .play { display: none; }
+  }
 
   @media (max-width: 860px) {
     .tl { padding: 2.4rem var(--gutter) 4rem; }

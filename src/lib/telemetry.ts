@@ -7,7 +7,8 @@
 // Truth rules (DESIGN.md "/telemetry"): every number is a real count on a real UTC day inside the window;
 // a series is null before its data starts (and after git-activity.json's as_of), never zero; births come
 // only from what the data can date. No names, no times of day, no commit subjects.
-import { getTelemetrySources } from './site';
+import { getTelemetrySources, traceGraph } from './site';
+import { OUTPUTS } from './trace';
 import { getFeed, liveStatus } from './live';
 import { GIT_REPOS } from './schemas';
 
@@ -228,6 +229,8 @@ export function getTelemetry() {
     add('Runs on', pick((e) => e.from === id && e.style === 'host'), 'to'); add('Runs here', pick((e) => e.to === id && e.style === 'host'), 'from');
     add('Checks on', pick((e) => e.from === id && e.style === 'watch'), 'to'); add('Checked by', pick((e) => e.to === id && e.style === 'watch'), 'from');
     add('Built with', pick((e) => e.from === id && e.style === 'uses'), 'to'); add('Used by', pick((e) => e.to === id && e.style === 'uses'), 'from');
+    const out = Object.entries(OUTPUTS).find(([, o]) => o.node === id);
+    if (out && S[out[1].key]) rows.push(`<dt class="trc">Trace</dt><dd class="trc"><button type="button" class="hop" data-trace="${out[0]}">Trace it back</button></dd>`);
     if (id === 'clipper') {
       rows.push(`<dt>Tests</dt><dd>${src.clipperTests} <span class="hop plain">snapshot ${src.clipperTestsDate}</span></dd>`);
       if (JOBS.length) rows.push(`<dt>Failed</dt><dd><span data-tot="jobs:fail">${tot(S['jobs:fail'])}</span> job runs${lastFail ? ` <span class="hop plain">last FAILED ${lastFail}</span>` : ''}</dd>`);
@@ -244,7 +247,9 @@ export function getTelemetry() {
   const wires = src.edges.filter((e) => e.style !== 'uses');
   const allPanel = `<p class="handle kind">${src.nodes.length} parts · ${src.edges.length} wires</p><h3>The whole system</h3>` +
     `<p class="say">${counted.length + (S['waiver>youtube'] ? 1 : 0)} of the wires are counted, day by day. Pick anything to see what went down it.</p>` +
-    `<div class="grp">${counted.map((k) => barFig(esc(WHAT[k]), k, 15)).join('')}${axis}</div>`;
+    `<div class="grp">${counted.map((k) => barFig(esc(WHAT[k]), k, 15)).join('')}${axis}</div>` +
+    // TRACE: the outputs that can be followed back (needs the script, so it only shows with it)
+    `<dl class="sents trc"><dt>Trace back</dt><dd>${Object.entries(OUTPUTS).filter(([, o]) => S[o.key]).map(([k, o]) => `<button type="button" class="hop" data-trace="${k}">${esc(o.label)}</button>`).join('')}</dd></dl>`;
 
   // ---- who lights up with whom (one selection across both views): data-n = every id that lights this element
   const touches = (e: { from: string; to: string }, id: string) => e.from === id || e.to === id;
@@ -277,7 +282,7 @@ export function getTelemetry() {
     if (!S[k] && !HANDL[k]) continue;
     hs += `<text class="wl" data-n="${wireIds(e).join(' ')}" data-b="${EBORN(e)}" x="${x}" y="${y}" text-anchor="${a}">${S[k] ? `<tspan class="n" data-tot="${k}">${tot(S[k])}</tspan> ${SHORT[k]}` : HANDL[k]}</text>`;
   }
-  hs += '<g id="tl-pulses"></g>';
+  hs += '<g id="tl-lit"></g><g id="tl-pulses"></g>';
   for (const [id, [x, y]] of Object.entries(P)) {
     const n = byId[id], st = statusOf(id), Rr = n.type === 'op' ? 10 : 8;
     let lx = -4, ly = -13, an = 'start';
@@ -407,8 +412,16 @@ export function getTelemetry() {
   const sizeKey = `<svg width="${sizes.length * 34}" height="24" aria-hidden="true">${sizes.map((v) => { const r0 = rad(v, false), x = kx + r0 - 3; kx = x + r0 + 26; return `<circle cx="${f1(x)}" cy="12" r="${f1(r0)}"/><text x="${f1(x + r0 + 4)}" y="15">${v}</text>`; }).join('')}</svg>`;
 
   // ---- what the script needs: numbers only
+  // TRACE (src/lib/trace.ts runs in the page over these): names and kinds of the units on a wire, the wires'
+  // styles and labels, each job's days on the 36-day axis (o = ok, f = failed, n = didn't run or not counted),
+  // and the tools drawn on a wire.
+  const tg = traceGraph();
+  const onWire = new Set(Object.keys(tg.wire).flatMap((k) => k.split('>')));
   const data = {
     n: N, t0: start, live: feed.source === 'live',
+    G: { node: Object.fromEntries(Object.entries(tg.node).filter(([id]) => onWire.has(id))), wire: tg.wire },
+    J: JOBS.map((j) => [j.name, Array.from({ length: N }, (_, i) => jd(j, i)[0]).join('')]),
+    inl: Object.fromEntries(Object.entries(INLINE).map(([t, k]) => [k, t])),
     S,
     R, says: SAYS, beats: BEATS,
     arcs,
