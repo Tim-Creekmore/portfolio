@@ -2,8 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Build first with the committed fallback feed (`npm run build:test`, i.e. SITE_DATA=fallback), then
 // `npm run visual`; global-setup.js refuses a build of the live feed. The suite serves dist/ itself on port 3000
-// (or reuses a server already there); set BASE_URL to test something else.
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+// (or reuses a server already there); set BASE_URL to test something else. PW_PORT moves the port (the nightly
+// site-sync job uses its own, so a dev server left on :3000 is never what it tests).
+const PORT = Number(process.env.PW_PORT) || 3000;
+const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: './tests/visual',
@@ -16,7 +18,7 @@ export default defineConfig({
   reporter: 'list',
   webServer: process.env.BASE_URL
     ? undefined
-    : { command: 'node scripts/static-server.mjs dist 3000', url: 'http://localhost:3000/', reuseExistingServer: true },
+    : { command: `node scripts/static-server.mjs dist ${PORT}`, url: `http://localhost:${PORT}/`, reuseExistingServer: true },
   use: {
     baseURL: BASE_URL,
     // prefers-reduced-motion: reduce, so the sky draws one still frame and baselines are stable.

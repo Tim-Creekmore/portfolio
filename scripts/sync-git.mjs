@@ -3,13 +3,17 @@
 //
 //   npm run sync:git                      repos under ~/repos (this repo is read where it stands)
 //   npm run sync:git -- <repos folder>    repos under another folder; REPOS_DIR does the same
+//   SITE_REPO=<checkout>                  read this site's commits from another checkout (the nightly
+//                                         site-sync job runs from a clone with only main, so it points this at
+//                                         Tim's own checkout, whose local branches are where the work is)
 //
 // Only dates are ever read from git (`--format=%ad`, as UTC calendar days). Never subjects, authors, times of
 // day, branch names or file names. One number per repo per day goes out, plus the first day, the total and
 // the number of active days.
 //
 // What counts: every commit on any local branch. For this repo, commits that touch nothing but
-// src/data/live/ are left out: those are the home server's feed pushes, not work on the site.
+// src/data/live/ are left out (the home server's feed pushes), and so are the site-sync job's own commits
+// (subject "data(sync): ...", matched by git itself; the script never sees a subject): neither is work on the site.
 // The file keeps the last KEEP_DAYS days so /telemetry's 36-day window can slide for a while between runs;
 // days after `as_of` are unknown to the page, not zero.
 
@@ -28,7 +32,7 @@ const REPOS = {
   clipper: { dir: join(base, 'stream-clipper') },
   pipeline: { dir: join(base, 'fantasy-football') },
   homelab: { dir: join(base, 'homelab') },
-  site: { dir: root, pathspec: ['--', '.', ':(exclude)src/data/live'] },
+  site: { dir: process.env.SITE_REPO || root, filter: ['--invert-grep', '--grep=^data(sync): '], pathspec: ['--', '.', ':(exclude)src/data/live'] },
 };
 
 function die(msg) {
@@ -41,11 +45,11 @@ const asOf = new Date().toISOString().slice(0, 10);
 const from = new Date(Date.parse(asOf + 'T00:00:00Z') - (KEEP_DAYS - 1) * 864e5).toISOString().slice(0, 10);
 
 const repos = {};
-for (const [id, { dir, pathspec = [] }] of Object.entries(REPOS)) {
+for (const [id, { dir, filter = [], pathspec = [] }] of Object.entries(REPOS)) {
   if (!existsSync(dir)) die(`no repo for "${id}" (looked under the repos folder; pass it as an argument or set REPOS_DIR)`);
   let txt;
   try {
-    txt = execFileSync('git', ['log', '--branches', '--date=format-local:%Y-%m-%d', '--format=%ad', ...pathspec], {
+    txt = execFileSync('git', ['log', '--branches', '--date=format-local:%Y-%m-%d', '--format=%ad', ...filter, ...pathspec], {
       cwd: dir,
       env: { ...process.env, TZ: 'UTC' },
       encoding: 'utf8',

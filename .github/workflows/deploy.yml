@@ -16,6 +16,8 @@ concurrency:
 jobs:
   # The fence around the home server's bot (tools/site-export/). Its deploy key can push anything, so this is
   # the real check: a commit by the bot may change only src/data/live/, and nobody else may change that folder.
+  # The same fence holds Tim's PC's nightly job (tools/site-sync/): a commit by "site-sync bot" may change only
+  # src/data/receipts.json, src/data/site.json and src/data/git-activity.json (and so never src/data/live/).
   # Then the private-data check runs over src/data/ (the feed included) before anything is built.
   guard:
     runs-on: ubuntu-latest
@@ -25,11 +27,13 @@ jobs:
     env:
       BOT_NAME: site-export bot
       BOT_EMAIL: 162663439+Tim-Creekmore@users.noreply.github.com
+      SYNC_NAME: site-sync bot
+      SYNC_EMAIL: 162663439+Tim-Creekmore@users.noreply.github.com
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 100
-      - name: Bot commits touch only src/data/live/, and only the bot touches it
+      - name: Bot commits touch only their own files, and only the feed bot touches src/data/live/
         env:
           BEFORE: ${{ github.event.before }}
         run: |
@@ -47,6 +51,10 @@ jobs:
               if [ "$email" != "$BOT_EMAIL" ]; then echo "::error::$c: bot name with the wrong email"; bad=1; fi
               outside=$(printf '%s\n' "$files" | grep -v '^src/data/live/' | grep -v '^$' || true)
               if [ -n "$outside" ]; then echo "::error::$c: the bot changed files outside src/data/live/:"; echo "$outside"; bad=1; fi
+            elif [ "$name" = "$SYNC_NAME" ]; then
+              if [ "$email" != "$SYNC_EMAIL" ]; then echo "::error::$c: sync bot name with the wrong email"; bad=1; fi
+              outside=$(printf '%s\n' "$files" | grep -v -x -e 'src/data/receipts.json' -e 'src/data/site.json' -e 'src/data/git-activity.json' | grep -v '^$' || true)
+              if [ -n "$outside" ]; then echo "::error::$c: the sync bot changed files outside receipts.json, site.json, git-activity.json:"; echo "$outside"; bad=1; fi
             elif [ "$(git rev-list --parents -n1 "$c" | wc -w)" -le 2 ]; then
               # (merge commits are skipped: merging main back into dev carries the bot's own changes)
               inside=$(printf '%s\n' "$files" | grep '^src/data/live/' || true)
