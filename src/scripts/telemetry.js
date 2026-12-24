@@ -65,7 +65,7 @@ function toDay(i, smooth) {
   }
   setDay(i);
 }
-function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; paintDay(); } playBtn.textContent = PLAY; }
+function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; paintDay(); } playBtn.textContent = trace && !RM ? 'Replay' : PLAY; }
 const step = (dir) => { const b = dir > 0 ? D.beats.find((b) => b > day) : [...D.beats].reverse().find((b) => b < day); return b == null ? (dir > 0 ? TODAY : 0) : b; };
 range.addEventListener('input', () => { stop(); toDay(+range.value); });
 $('.prev', rail).onclick = () => { stop(); trace ? hop(-1) : toDay(step(-1), 1); };
@@ -227,8 +227,8 @@ function startTrace(type, keepDay) {
   const m = Math.max(1, ...s.map((v) => v || 0));
   stripSvg.innerHTML = '<line class="base" x1="0" x2="100%" y1="30.5" y2="30.5"/>' + s.map((v, i) => { const h = v ? Math.max(2, (v / m) * 28) : 0; return h ? `<rect class="b" data-i="${i}" x="${X(i)}" y="${30 - h}" width="2" height="${h}" transform="translate(-1 0)"/>` : ''; }).join('') + '<line class="ph" y1="0" y2="40"/>';
   ends.textContent = `${o.unit} a day`;
-  endBtn.hidden = false; playBtn.textContent = RM ? 'Step through' : 'Replay';
-  walk = 1; paintDay(); url();
+  endBtn.hidden = false;
+  walk = 1; stop(); paintDay(); url();
   const top = phoneMQ.matches ? hint : $('#tl-tabs');
   scrollTo(0, top.getBoundingClientRect().top + scrollY - 20);
 }
@@ -238,7 +238,7 @@ function endTrace(quiet) {
   $$('[data-s]', wiring).forEach((e) => { e.classList.remove('tr', 'tf', 'cur', 'off'); delete e.dataset.s; });
   $$('.tfx', rack).forEach((e) => e.remove());
   lit.innerHTML = ''; stripSvg.innerHTML = strip0; ends.textContent = ends0; hint.textContent = hint0;
-  endBtn.hidden = true; playBtn.textContent = PLAY; inspBody.classList.remove('stepping');
+  endBtn.hidden = true; stop(); inspBody.classList.remove('stepping');
   if (!quiet) select(back, 1);
   paintDay();
 }

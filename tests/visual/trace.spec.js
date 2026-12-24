@@ -180,8 +180,15 @@ test.describe('B · Backtrace on /telemetry', () => {
     await page.locator('#tl-rail input[type=range]').focus();
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('html')).toHaveClass(/tl-now/);
+    await expect(page.locator('#tl-rail .play')).toHaveText('Replay');
     await page.locator('#tl-rail .play').click();
     await expect(page.locator('html')).not.toHaveClass(/tl-now/);
+    // Back walks the day before, and the button still says Replay
+    await page.locator('#tl-rail .prev').click();
+    await expect(page.locator('html')).not.toHaveClass(/tl-now/);
+    await expect(page.locator('#tl-rail .play')).toHaveText('Replay');
+    await page.locator('#tl-rail .end').click();
+    await expect(page.locator('#tl-rail .play')).toHaveText('Replay build');
     await context.close();
   });
 
