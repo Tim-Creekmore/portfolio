@@ -41,9 +41,9 @@ function thread(t: Row['thread'], title: string) {
     const label = next && !next.leaf ? next.label : '';
     const nd = s.mark ? `<i class="nd rec ${s.mark}"></i>` : s.leaf ? '<i class="tick"></i><i class="nd dot"></i>' : '<i class="nd ring"></i>';
     const facts = s.facts.map(([v, l]) => `<p class="fx">${!v ? `<span>${esc(l)}</span>` : isDate(v) ? `<span>${esc(l)}</span> <b>${v}</b>` : `<b>${esc(v)}</b> <span>${esc(l)}</span>`}</p>`).join('');
-    return `<li class="st${s.leaf ? ' leaf' : ''}${s.leaf && !next?.leaf ? ' lastleaf' : ''}" style="--i:${i}" data-in="${inS}" data-out="${outS}">${nd}<div class="bd"><p class="nm">${esc(s.name)}<span>${esc(s.kind)}</span></p>${facts}</div>${label ? `<span class="wl">${esc(label)}</span>` : ''}</li>`;
+    return `<li class="st${s.leaf ? ' leaf' : ''}${s.leaf && !next?.leaf ? ' lastleaf' : ''}" style="--i:${i}" data-in="${inS}" data-out="${outS}">${nd}<div class="bd"><p class="nm">${esc(s.name)} <span>${esc(s.kind)}</span></p>${facts}</div>${label ? `<span class="wl">${esc(label)}</span>` : ''}</li>`;
   }).join('');
-  return `<p class="th-h"><span>Trace · ${title}</span><span>Read down = back</span></p><ol>${items}</ol><p class="th-end" style="--i:${t.length}"><button type="button" data-close>Close the trace</button></p>`;
+  return `<p class="th-h micro"><span>Trace · ${title}</span><span>Read down = back</span></p><ol>${items}</ol><p class="th-end" style="--i:${t.length}"><button type="button" data-close>Close the trace</button></p>`;
 }
 ---
 <Layout
@@ -113,16 +113,20 @@ function thread(t: Row['thread'], title: string) {
     document.body.insertAdjacentHTML('beforeend', '<svg id="th-join" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none"><path pathLength="1" style="fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:1"/></svg>');
     const join = document.querySelector('#th-join path')!;
     const box = (e: Element, s: string) => e.querySelector(s)!.getBoundingClientRect();
-    let cur: HTMLDetailsElement | null = null, was = 0;
+    // the open thread is read from the page, not remembered: toggle events arrive a task after the change
+    const open = () => document.querySelector<HTMLDetailsElement>('.call details[open]');
+    let was = 0;
     function place() {
+      const cur = open();
       let d = '';
       if (cur && wide.matches) {
         const a = box(cur, '.res i'), b = box(cur, '.nd'), r = cur.getBoundingClientRect().right, y = b.top + b.height / 2;
         d = `M${r + 10} ${a.top + a.height / 2}H${r + 56}V${y}H${b.left - 8}`;
       }
       join.setAttribute('d', d);
+      root.classList.toggle('th-on', !!cur);
     }
-    const shut = () => { if (cur) { const s = cur.querySelector('summary')!; cur.open = false; s.focus(); } };
+    const shut = () => { const cur = open(); if (cur) { cur.open = false; cur.querySelector('summary')!.focus(); place(); } };
     document.addEventListener('click', (e) => {
       const t = e.target as Element, s = t.closest('.call summary');
       if (s) was = s.getBoundingClientRect().top;
@@ -132,12 +136,10 @@ function thread(t: Row['thread'], title: string) {
     for (const d of all) d.addEventListener('toggle', () => {
       if (d.open) {
         for (const o of all) if (o !== d) o.open = false;
-        cur = d;
         if (!wide.matches) scrollBy(0, d.getBoundingClientRect().top - was);
-        place();
         if (!still && wide.matches) join.animate({ strokeDashoffset: [1, 0] }, { duration: 500, easing: 'ease-in-out' });
-      } else if (cur === d) { cur = null; place(); }
-      root.classList.toggle('th-on', !!cur);
+      }
+      place();
     });
     addEventListener('scroll', place, { passive: true });
     addEventListener('resize', place);
@@ -207,7 +209,7 @@ function thread(t: Row['thread'], title: string) {
   .thread :global(.st.leaf .tick) { position: absolute; left: var(--x); top: 0.75rem; width: 1.1rem; height: 1px; background: var(--accent); }
   .thread :global(.st.leaf.lastleaf) { padding-bottom: 2.5rem; }
   .thread :global(.nm) { font: 400 1rem/1.5rem var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
-  .thread :global(.nm span) { margin-left: 0.7em; }
+  .thread :global(.nm span) { margin-left: 0.45em; }
   .thread :global(.fx) { font: 400 1rem/1.6rem var(--font-display); letter-spacing: 0.02em; color: var(--ink-muted); }
   .thread :global(.fx b) { font-weight: 400; color: var(--ink); }
   .thread :global(.fx b + span), .thread :global(.fx span + b) { margin-left: 0.45em; }
