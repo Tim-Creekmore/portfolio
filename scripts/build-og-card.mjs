@@ -6,16 +6,39 @@
 // a separate mock-up, so the card can't drift from the site. Needs no network: fonts are self-hosted.
 //
 // Run: npm run build && npm run build:og   (then rebuild, so dist/ gets the new card)
+//
+// The card records a hash of the graph it drew (scripts/og-card.sha256). `--check` (run by npm run build)
+// fails when src/data/graph.json no longer matches, so the card can't quietly fall behind the sky.
 
-import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const output = join(root, 'public', 'assets', 'images', 'og-sky.png');
+const stamp = join(root, 'scripts', 'og-card.sha256');
+
+// The graph's content, not its bytes: line endings and "$comment" notes don't change the picture.
+const strip = (v) => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).filter((k) => k !== '$comment').sort().map((k) => [k, strip(v[k])])) : v;
+const graphHash = createHash('sha256')
+  .update(JSON.stringify(strip(JSON.parse(readFileSync(join(root, 'src', 'data', 'graph.json'), 'utf8')))))
+  .digest('hex');
+
+if (process.argv.includes('--check')) {
+  const have = existsSync(stamp) ? readFileSync(stamp, 'utf8').trim() : '';
+  if (have !== graphHash) {
+    console.error('Share card (public/assets/images/og-sky.png) was drawn from an older graph.json: run npm run build:og, then rebuild.');
+    process.exit(1);
+  }
+  console.log('Share card: matches graph.json.');
+  process.exit(0);
+}
+
+const { chromium } = await import('@playwright/test');
 
 if (!existsSync(join(root, 'dist', 'index.html'))) {
   console.error('Missing dist/index.html. Run "npm run build" first.');
@@ -47,6 +70,7 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('resize')));
   await page.waitForTimeout(600);
   await page.screenshot({ path: output });
+  writeFileSync(stamp, graphHash + '\n');
   console.log(`wrote ${output}`);
 } catch (err) {
   console.error(err.message);
