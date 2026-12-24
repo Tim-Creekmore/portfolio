@@ -6,8 +6,12 @@ import { join } from 'node:path';
 // the HTML, and with the canvas masked the page is pixel-identical to the JS-on baseline (home.png).
 test.use({ javaScriptEnabled: false });
 
-const site = JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'site.json'), 'utf8'));
-const calls = site.snapshot.calls;
+const read = (...p) => JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', ...p), 'utf8'));
+// The suite builds with SITE_DATA=fallback: the bot-written values (snapshot date and calls, receipts) come
+// from the frozen copies in src/data/fixtures/; the rest of site.json (copy, units, clipperTests) is real.
+const site = read('site.json');
+const snapshot = read('fixtures', 'snapshot.json');
+const calls = snapshot.calls;
 const right = String(calls.filter((c) => c === 1).length);
 const graded = String(calls.length);
 
@@ -20,7 +24,7 @@ test('home: all text and numbers render without JS', async ({ page }) => {
   await expect(page.locator('.tally .n')).toHaveText(right);
   await expect(page.locator('.tally .of b')).toHaveText(graded);
   await expect(page.locator('#stream-clipper dd').filter({ hasText: String(site.snapshot.clipperTests) })).toBeVisible();
-  await expect(page.locator('#receipts')).toContainText(`Snapshot ${site.snapshot.date}`);
+  await expect(page.locator('#receipts')).toContainText(`Snapshot ${snapshot.date}`);
   for (const id of ['channels', 'machines', 'stream-clipper', 'pipeline', 'homelab', 'receipts', 'operator']) {
     await expect(page.locator(`#${id} h2`)).toBeAttached();
   }
@@ -34,7 +38,7 @@ test('home: all text and numbers render without JS', async ({ page }) => {
 
 // /receipts is static: every call, its date made and its result are in the HTML.
 test('receipts: every call renders without JS', async ({ page }) => {
-  const r = JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'receipts.json'), 'utf8'));
+  const r = read('fixtures', 'receipts.json');
   await page.goto('/receipts/');
   await expect(page.locator('.tally .n')).toHaveText(right);
   await expect(page.locator('.tally .of b')).toHaveText(graded);

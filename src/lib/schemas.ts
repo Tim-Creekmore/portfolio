@@ -15,6 +15,7 @@ export const siteSchema = z.object({
     $comment: z.string().optional(),
     date: isoDate,
     clipperTests: z.number().int().nonnegative(),
+    clipperTestsDate: isoDate,
     calls: z.array(z.union([z.literal(0), z.literal(1)])).min(1),
   }),
   person: z.object({ name: z.string(), pitchLead: z.string(), pitchRest: z.string() }),

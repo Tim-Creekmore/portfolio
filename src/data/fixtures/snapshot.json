@@ -1,0 +1,5 @@
+{
+  "$comment": "Frozen copy of the bot-written part of site.json's snapshot (date, calls), for test builds only (SITE_DATA=fallback, npm run build:test). Must match fixtures/receipts.json. Never read by the real build. Refresh on purpose only (README \"Tests\").",
+  "date": "2026-12-16",
+  "calls": [0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1]
+}

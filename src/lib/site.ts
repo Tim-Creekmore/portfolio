@@ -1,10 +1,19 @@
 // The one door to the site's data. Pages call these in their frontmatter and pass plain props down;
 // components never import the JSON themselves. Every number is rendered into the HTML at build time.
 // A data file that doesn't match its schema, or doesn't add up, fails the build.
+//
+// Test builds (SITE_DATA=fallback, `npm run build:test`) render the values the nightly site-sync job writes
+// (receipts.json, git-activity.json, and snapshot.date + snapshot.calls in site.json) from frozen copies in
+// src/data/fixtures/, the way live.ts renders the feed from src/data/fallback/, so a new graded call or a
+// day's commits never moves a baseline. The real files are still parsed and cross-checked in every build,
+// test builds included: a broken real file fails either way.
 import siteJson from '../data/site.json';
 import graphJson from '../data/graph.json';
 import receiptsJson from '../data/receipts.json';
 import gitJson from '../data/git-activity.json';
+import receiptsFixture from '../data/fixtures/receipts.json';
+import gitFixture from '../data/fixtures/git-activity.json';
+import snapshotFixture from '../data/fixtures/snapshot.json';
 import { siteSchema, graphSchema, receiptsSchema, gitSchema, GIT_REPOS, type Site, type Graph, type Receipts, type CallCategory, type GitActivity } from './schemas';
 
 export type Status = 'live' | 'build' | 'off';
@@ -22,10 +31,24 @@ function parse<T>(name: string, schema: { safeParse: (v: unknown) => any }, valu
   return r.data as T;
 }
 
-const site = parse<Site>('site.json', siteSchema, siteJson);
+const FROZEN = process.env.SITE_DATA === 'fallback';
+
+const realSite = parse<Site>('site.json', siteSchema, siteJson);
 const graph = parse<Graph>('graph.json', graphSchema, graphJson);
-const receipts = parse<Receipts>('receipts.json', receiptsSchema, receiptsJson);
-const git = parse<GitActivity>('git-activity.json', gitSchema, gitJson);
+const realReceipts = parse<Receipts>('receipts.json', receiptsSchema, receiptsJson);
+const realGit = parse<GitActivity>('git-activity.json', gitSchema, gitJson);
+
+// Only date and calls are frozen: the rest of site.json (copy, clipperTests, units) is hand-edited, and a
+// hand edit is meant to move the baselines.
+const frozenSnapshot = snapshotFixture as { date: string; calls: number[] };
+const site: Site = FROZEN
+  ? parse<Site>('fixtures/snapshot.json (over site.json)', siteSchema, {
+      ...siteJson,
+      snapshot: { ...realSite.snapshot, date: frozenSnapshot.date, calls: frozenSnapshot.calls },
+    })
+  : realSite;
+const receipts = FROZEN ? parse<Receipts>('fixtures/receipts.json', receiptsSchema, receiptsFixture) : realReceipts;
+const git = FROZEN ? parse<GitActivity>('fixtures/git-activity.json', gitSchema, gitFixture) : realGit;
 
 // "season" means live in season and off out of it (DESIGN.md: switched by hand, never by date).
 function resolveStatus(s: string): Status {
@@ -58,41 +81,45 @@ for (const c of site.channels) {
 }
 for (const u of site.units) if (!ids.has(u.id)) fail(`site.json unit "${u.id}" isn't a graph node`);
 
-const calls = site.snapshot.calls;
-const right = calls.reduce<number>((a, b) => a + b, 0);
-
 // receipts.json (the /receipts list) and snapshot.calls (the homepage record and the moons) must tell the
-// same story: same graded calls, same order, same hits.
-for (const [k, list] of [['graded', receipts.graded], ['open', receipts.open]] as const) {
-  list.forEach((c, i) => {
-    if (c.window[0] > c.window[1]) fail(`receipts.json ${k}[${i}] (${c.made_on}) has a window that ends before it starts`);
-    if (i && list[i - 1].made_on > c.made_on) fail(`receipts.json ${k} isn't sorted by made_on; run npm run sync:receipts`);
-  });
-}
-{
+// same story: same graded calls, same order, same hits. git-activity.json (npm run sync:git): the numbers have
+// to add up, and no day may fall outside its own range. Run on the real files always, and on the frozen copies
+// too in a test build; `where` names the set ("" for the real files, "fixtures/" for the copies).
+function crossCheck(where: string, calls: number[], receipts: Receipts, git: GitActivity) {
+  const right = calls.reduce<number>((a, b) => a + b, 0);
+  for (const [k, list] of [['graded', receipts.graded], ['open', receipts.open]] as const) {
+    list.forEach((c, i) => {
+      if (c.window[0] > c.window[1]) fail(`${where}receipts.json ${k}[${i}] (${c.made_on}) has a window that ends before it starts`);
+      if (i && list[i - 1].made_on > c.made_on) fail(`${where}receipts.json ${k} isn't sorted by made_on; run npm run sync:receipts`);
+    });
+  }
   const fromReceipts = receipts.graded.map((c) => (c.hit ? 1 : 0));
   const hits = fromReceipts.reduce<number>((a, b) => a + b, 0);
   if (fromReceipts.length !== calls.length || hits !== right || fromReceipts.join() !== calls.join()) {
     fail(
-      `receipts.json and site.json snapshot.calls disagree: receipts has ${hits} hits of ${fromReceipts.length} graded, ` +
+      `${where}receipts.json and ${where ? 'fixtures/snapshot.json' : 'site.json snapshot'}.calls disagree: receipts has ${hits} hits of ${fromReceipts.length} graded, ` +
         `snapshot.calls has ${right} of ${calls.length}` +
         (fromReceipts.length === calls.length && hits === right ? ' (same totals, different order)' : '') +
-        '. Run npm run sync:receipts -- --update-snapshot, or fix site.json by hand.',
+        (where ? '. Refresh the fixtures together (README "Tests").' : '. Run npm run sync:receipts -- --update-snapshot, or fix site.json by hand.'),
     );
   }
-}
 
-// git-activity.json (npm run sync:git): the numbers have to add up, and no day may fall outside its own range.
-if (git.from > git.as_of) fail('git-activity.json: from is after as_of; run npm run sync:git');
-for (const id of GIT_REPOS) {
-  const r = git.repos[id];
-  const days = Object.keys(r.days);
-  const sum = Object.values(r.days).reduce((a, b) => a + b, 0);
-  if (r.first > git.as_of) fail(`git-activity.json ${id}: first commit is after as_of`);
-  if (days.some((d) => d < git.from || d > git.as_of || d < r.first)) fail(`git-activity.json ${id}: a day is outside ${git.from}..${git.as_of}; run npm run sync:git`);
-  if (sum > r.total || days.length > r.active_days) fail(`git-activity.json ${id}: days add up to more than its totals; run npm run sync:git`);
-  if (id !== 'site' && !ids.has(id)) fail(`git-activity.json repo "${id}" isn't a graph node`);
+  if (git.from > git.as_of) fail(`${where}git-activity.json: from is after as_of; run npm run sync:git`);
+  for (const id of GIT_REPOS) {
+    const r = git.repos[id];
+    const days = Object.keys(r.days);
+    const sum = Object.values(r.days).reduce((a, b) => a + b, 0);
+    if (r.first > git.as_of) fail(`${where}git-activity.json ${id}: first commit is after as_of`);
+    if (days.some((d) => d < git.from || d > git.as_of || d < r.first)) fail(`${where}git-activity.json ${id}: a day is outside ${git.from}..${git.as_of}; run npm run sync:git`);
+    if (sum > r.total || days.length > r.active_days) fail(`${where}git-activity.json ${id}: days add up to more than its totals; run npm run sync:git`);
+    if (id !== 'site' && !ids.has(id)) fail(`${where}git-activity.json repo "${id}" isn't a graph node`);
+  }
 }
+crossCheck('', realSite.snapshot.calls, realReceipts, realGit);
+if (FROZEN) crossCheck('fixtures/', site.snapshot.calls, receipts, git);
+
+const calls = site.snapshot.calls;
+const right = calls.reduce<number>((a, b) => a + b, 0);
 
 export interface Unit {
   id: string;
@@ -218,6 +245,7 @@ export function getTelemetrySources() {
     },
     says: Object.fromEntries([...site.units.map((u) => [u.id, u.say]), ...site.channels.map((c) => [c.id, c.say])]) as Record<string, string>,
     clipperTests: site.snapshot.clipperTests,
+    clipperTestsDate: site.snapshot.clipperTestsDate,
     snapshotDate: site.snapshot.date,
   };
 }

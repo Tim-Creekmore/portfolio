@@ -4,8 +4,10 @@ import { test, expect } from '@playwright/test';
 //
 // The homepage's sky is a canvas that drifts and follows the scroll, so it is masked to black here: these
 // baselines guard the HTML/CSS, and the canvas has its own checks in motion.spec.js. Everything else on
-// the page (text, rail, readout) is in the capture. The build these run against reads only the committed
-// snapshot in src/data/, so a baseline changes only when a commit changes it.
+// the page (text, rail, readout) is in the capture. The build these run against (SITE_DATA=fallback) reads
+// only committed snapshots: the feed from src/data/fallback/, and receipts, commit counts and the snapshot's
+// date and calls from src/data/fixtures/ (the nightly site-sync job never writes those), so a baseline
+// changes only when a human commit changes it.
 //
 // `expectTitle` is a distinctive substring of the page's <title>, asserted before the screenshot so a
 // wrong response (404, directory listing, bad redirect) fails loudly instead of becoming the baseline.
