@@ -1,10 +1,10 @@
 {
-  "twitch>clipper": {"what":"VODs mined","counts":[5,3,4,2,3,3,2,3,1,3,1,8,8,3,2,3,4,2,4,3,5,2,3,4,3,8,2,4,5,4]},
-  "clipper>shorts": {"what":"clips made Gold","counts":[4,2,3,0,2,1,0,0,0,0,0,3,4,2,2,0,0,1,4,0,0,0,0,1,0,1,0,0,6,4]},
-  "shorts>youtube": {"what":"Shorts went public","counts":[4,3,1,0,3,2,2,1,0,0,0,2,4,3,3,0,0,1,3,1,0,0,0,1,0,1,0,0,3,3]},
+  "twitch>clipper": {"what":"VODs mined","counts":[5,3,4,2,3,3,2,3,1,3,1,8,8,3,2,3,4,2,4,3,5,2,3,4,3,8,2,4,5,9]},
+  "clipper>shorts": {"what":"clips made Gold","counts":[4,2,3,0,2,1,0,0,0,0,0,3,4,2,2,0,0,1,4,0,0,0,0,1,0,1,0,0,6,5]},
+  "shorts>youtube": {"what":"Shorts went public","counts":[4,3,1,0,3,2,2,1,0,0,0,2,4,3,3,0,0,1,3,1,0,0,0,1,0,1,0,0,3,5]},
   "pipeline>waiver": {"what":"videos published","counts":[0,0,1,0,0,1,0,1,0,1,0,0,0,2,0,0,0,1,0,0,1,1,0,0,1,0,0,1,2,0]},
   "waiver>youtube": {"what":"videos published","counts":[0,0,1,0,0,1,0,1,0,1,0,0,0,2,0,0,0,1,0,0,1,1,0,0,1,0,0,1,2,0]},
-  "dash>waiver": {"what":"stats pulls","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,8,8,9,8,8,8,8,8,8,3]},
-  "dash>clipper": {"what":"Shorts stats refreshes","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,8,3]},
+  "dash>waiver": {"what":"stats pulls","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,8,8,9,8,8,8,8,8,8,4]},
+  "dash>clipper": {"what":"Shorts stats refreshes","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,8,4]},
   "backups>phluu": {"what":"desktop backups ok","counts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1]}
 }
